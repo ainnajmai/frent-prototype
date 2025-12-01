@@ -8,6 +8,10 @@ import islandHopping from "@/assets/island-hopping.jpg";
 const Home = () => {
   const navigate = useNavigate();
 
+  const handleLogout = () => {
+    navigate("/");
+  };
+
   const experiences = [
     {
       id: "photography",
@@ -33,14 +37,22 @@ const Home = () => {
   ];
 
   const handleCardClick = (experienceId: string) => {
-    if (experienceId === "photography") {
-      navigate("/booking");
-    }
+    navigate(`/booking?experience=${experienceId}`);
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <PageBanner>Discover Sabah</PageBanner>
+      <PageBanner>
+        <div className="flex items-center justify-between w-full">
+          <span>Discover Sabah</span>
+          <button
+            onClick={handleLogout}
+            className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+          >
+            Logout
+          </button>
+        </div>
+      </PageBanner>
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-4xl mx-auto space-y-6">
