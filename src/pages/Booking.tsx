@@ -96,12 +96,12 @@ const Booking = () => {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="default" className="bg-primary/10 text-primary border-primary/20">
+                    <Badge variant="default" className="bg-accent/20 text-accent-foreground border-accent/30">
                       {experienceType === "photography" && "Pro Photographer"}
                       {experienceType === "food" && "Food Expert"}
                       {experienceType === "island" && "Island Guide"}
                     </Badge>
-                    <Badge variant="secondary">Verified</Badge>
+                    <Badge variant="secondary" className="bg-secondary/80 text-secondary-foreground">Verified</Badge>
                   </div>
                   <Button
                     variant="outline"
@@ -126,17 +126,17 @@ const Booking = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <RadioGroup value={photoPackage} onValueChange={setPhotoPackage}>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="portrait" id="portrait" />
                       <Label htmlFor="portrait" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Portrait Session (RM150)</div>
+                        <div className="font-medium text-foreground">Portrait Session (RM150)</div>
                         <div className="text-sm text-muted-foreground">Professional portrait photography</div>
                       </Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="drone" id="drone" />
                       <Label htmlFor="drone" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Drone Photography (RM250)</div>
+                        <div className="font-medium text-foreground">Drone Photography (RM250)</div>
                         <div className="text-sm text-muted-foreground">Aerial shots and landscape views</div>
                       </Label>
                     </div>
@@ -150,17 +150,17 @@ const Booking = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <RadioGroup value={equipment} onValueChange={setEquipment}>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="dslr" id="dslr" />
-                      <Label htmlFor="dslr" className="flex-1 cursor-pointer">DSLR</Label>
+                      <Label htmlFor="dslr" className="flex-1 cursor-pointer text-foreground">DSLR</Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="mirrorless" id="mirrorless" />
-                      <Label htmlFor="mirrorless" className="flex-1 cursor-pointer">Mirrorless (+RM50)</Label>
+                      <Label htmlFor="mirrorless" className="flex-1 cursor-pointer text-foreground">Mirrorless (+RM50)</Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="gopro" id="gopro" />
-                      <Label htmlFor="gopro" className="flex-1 cursor-pointer">GoPro (+RM30)</Label>
+                      <Label htmlFor="gopro" className="flex-1 cursor-pointer text-foreground">GoPro (+RM30)</Label>
                     </div>
                   </RadioGroup>
                 </CardContent>
@@ -177,24 +177,24 @@ const Booking = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <RadioGroup value={mealType} onValueChange={setMealType}>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="lunch" id="lunch" />
                       <Label htmlFor="lunch" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Lunch Tour (RM120)</div>
+                        <div className="font-medium text-foreground">Lunch Tour (RM120)</div>
                         <div className="text-sm text-muted-foreground">3-hour food exploration</div>
                       </Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="dinner" id="dinner" />
                       <Label htmlFor="dinner" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Dinner Tour (RM180)</div>
+                        <div className="font-medium text-foreground">Dinner Tour (RM180)</div>
                         <div className="text-sm text-muted-foreground">4-hour night market experience</div>
                       </Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="fullday" id="fullday" />
                       <Label htmlFor="fullday" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Full Day Tour (RM280)</div>
+                        <div className="font-medium text-foreground">Full Day Tour (RM280)</div>
                         <div className="text-sm text-muted-foreground">Breakfast, lunch & dinner</div>
                       </Label>
                     </div>
@@ -208,17 +208,17 @@ const Booking = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <RadioGroup value={cuisine} onValueChange={setCuisine}>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="mixed" id="mixed" />
-                      <Label htmlFor="mixed" className="flex-1 cursor-pointer">Mixed Sabahan Cuisine</Label>
+                      <Label htmlFor="mixed" className="flex-1 cursor-pointer text-foreground">Mixed Sabahan Cuisine</Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="seafood" id="seafood" />
-                      <Label htmlFor="seafood" className="flex-1 cursor-pointer">Fresh Seafood Special (+RM50)</Label>
+                      <Label htmlFor="seafood" className="flex-1 cursor-pointer text-foreground">Fresh Seafood Special (+RM50)</Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="street" id="street" />
-                      <Label htmlFor="street" className="flex-1 cursor-pointer">Street Food Focus</Label>
+                      <Label htmlFor="street" className="flex-1 cursor-pointer text-foreground">Street Food Focus</Label>
                     </div>
                   </RadioGroup>
                 </CardContent>
@@ -235,17 +235,17 @@ const Booking = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <RadioGroup value={boatType} onValueChange={setBoatType}>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="speedboat" id="speedboat" />
                       <Label htmlFor="speedboat" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Speedboat (RM200)</div>
+                        <div className="font-medium text-foreground">Speedboat (RM200)</div>
                         <div className="text-sm text-muted-foreground">Fast & efficient, 3 islands</div>
                       </Label>
                     </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
                       <RadioGroupItem value="yacht" id="yacht" />
                       <Label htmlFor="yacht" className="flex-1 cursor-pointer">
-                        <div className="font-medium">Private Yacht (RM350)</div>
+                        <div className="font-medium text-foreground">Private Yacht (RM350)</div>
                         <div className="text-sm text-muted-foreground">Luxury experience, 5 islands</div>
                       </Label>
                     </div>
@@ -258,37 +258,37 @@ const Booking = () => {
                   <h4 className="text-lg font-heading font-semibold">Activities (RM30 each)</h4>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border">
+                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card">
                     <Checkbox 
                       id="snorkeling" 
                       checked={activities.includes("snorkeling")} 
                       onCheckedChange={() => toggleActivity("snorkeling")} 
                     />
-                    <Label htmlFor="snorkeling" className="flex-1 cursor-pointer">Snorkeling Equipment</Label>
+                    <Label htmlFor="snorkeling" className="flex-1 cursor-pointer text-foreground">Snorkeling Equipment</Label>
                   </div>
-                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border">
+                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card">
                     <Checkbox 
                       id="diving" 
                       checked={activities.includes("diving")} 
                       onCheckedChange={() => toggleActivity("diving")} 
                     />
-                    <Label htmlFor="diving" className="flex-1 cursor-pointer">Scuba Diving</Label>
+                    <Label htmlFor="diving" className="flex-1 cursor-pointer text-foreground">Scuba Diving</Label>
                   </div>
-                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border">
+                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card">
                     <Checkbox 
                       id="kayaking" 
                       checked={activities.includes("kayaking")} 
                       onCheckedChange={() => toggleActivity("kayaking")} 
                     />
-                    <Label htmlFor="kayaking" className="flex-1 cursor-pointer">Sea Kayaking</Label>
+                    <Label htmlFor="kayaking" className="flex-1 cursor-pointer text-foreground">Sea Kayaking</Label>
                   </div>
-                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border">
+                  <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card">
                     <Checkbox 
                       id="fishing" 
                       checked={activities.includes("fishing")} 
                       onCheckedChange={() => toggleActivity("fishing")} 
                     />
-                    <Label htmlFor="fishing" className="flex-1 cursor-pointer">Fishing</Label>
+                    <Label htmlFor="fishing" className="flex-1 cursor-pointer text-foreground">Fishing</Label>
                   </div>
                 </CardContent>
               </Card>
@@ -301,27 +301,27 @@ const Booking = () => {
               <h4 className="text-lg font-heading font-semibold">Preferences</h4>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center space-x-3 p-4 rounded-lg border border-border">
+              <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card">
                 <Checkbox id="halal" checked={halal} onCheckedChange={(checked) => setHalal(checked as boolean)} />
-                <Label htmlFor="halal" className="flex-1 cursor-pointer">Halal Food Options</Label>
+                <Label htmlFor="halal" className="flex-1 cursor-pointer text-foreground">Halal Food Options</Label>
               </div>
-              <div className="flex items-center space-x-3 p-4 rounded-lg border border-border">
+              <div className="flex items-center space-x-3 p-4 rounded-lg border border-border bg-card">
                 <Checkbox id="car" checked={car} onCheckedChange={(checked) => setCar(checked as boolean)} />
-                <Label htmlFor="car" className="flex-1 cursor-pointer">Car Transport (+RM80)</Label>
+                <Label htmlFor="car" className="flex-1 cursor-pointer text-foreground">Car Transport (+RM80)</Label>
               </div>
             </CardContent>
           </Card>
 
           {/* Price Summary */}
-          <Card className="shadow-card border-primary/30">
+          <Card className="shadow-card border-primary/30 bg-card">
             <CardContent className="p-6">
               <div className="flex justify-between items-center">
                 <div>
-                  <h4 className="text-lg font-heading font-semibold">Total Price</h4>
+                  <h4 className="text-lg font-heading font-semibold text-foreground">Total Price</h4>
                   <p className="text-sm text-muted-foreground">All inclusive</p>
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-heading font-bold text-primary">RM {calculatePrice()}</div>
+                  <div className="text-3xl font-heading font-bold text-accent">RM {calculatePrice()}</div>
                 </div>
               </div>
             </CardContent>

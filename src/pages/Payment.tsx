@@ -59,19 +59,19 @@ const Payment = () => {
                 }}
                 className={`w-full flex items-center space-x-3 p-4 rounded-lg border-2 transition-all ${
                   paymentMethod === "card"
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/50"
+                    ? "border-primary bg-card"
+                    : "border-border bg-card hover:border-primary/50"
                 }`}
               >
                 <div className={`p-2 rounded-lg ${paymentMethod === "card" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div className="flex-1 text-left">
-                  <div className="font-medium">Credit/Debit Card</div>
+                  <div className="font-medium text-foreground">Credit/Debit Card</div>
                   <div className="text-sm text-muted-foreground">Visa, Mastercard, AMEX</div>
                 </div>
                 {paymentMethod === "card" && (
-                  <div className="w-4 h-4 rounded-full bg-primary" />
+                  <div className="w-4 h-4 rounded-full bg-accent" />
                 )}
               </button>
 
@@ -79,19 +79,19 @@ const Payment = () => {
                 onClick={() => setPaymentMethod("ewallet")}
                 className={`w-full flex items-center space-x-3 p-4 rounded-lg border-2 transition-all ${
                   paymentMethod === "ewallet"
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/50"
+                    ? "border-primary bg-card"
+                    : "border-border bg-card hover:border-primary/50"
                 }`}
               >
                 <div className={`p-2 rounded-lg ${paymentMethod === "ewallet" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
                   <Wallet className="w-5 h-5" />
                 </div>
                 <div className="flex-1 text-left">
-                  <div className="font-medium">E-Wallet</div>
+                  <div className="font-medium text-foreground">E-Wallet</div>
                   <div className="text-sm text-muted-foreground">Touch 'n Go, GrabPay, Boost</div>
                 </div>
                 {paymentMethod === "ewallet" && (
-                  <div className="w-4 h-4 rounded-full bg-primary" />
+                  <div className="w-4 h-4 rounded-full bg-accent" />
                 )}
               </button>
             </CardContent>
@@ -163,8 +163,8 @@ const Payment = () => {
                     onClick={() => setSelectedEwallet(wallet.id)}
                     className={`w-full flex items-center p-4 rounded-lg border-2 transition-all ${
                       selectedEwallet === wallet.id
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
+                        ? "border-primary bg-card"
+                        : "border-border bg-card hover:border-primary/50"
                     }`}
                   >
                     <div 
@@ -173,9 +173,9 @@ const Payment = () => {
                     >
                       <Smartphone className="w-5 h-5 text-white" />
                     </div>
-                    <span className="font-medium flex-1 text-left">{wallet.name}</span>
+                    <span className="font-medium flex-1 text-left text-foreground">{wallet.name}</span>
                     {selectedEwallet === wallet.id && (
-                      <div className="w-4 h-4 rounded-full bg-primary" />
+                      <div className="w-4 h-4 rounded-full bg-accent" />
                     )}
                   </button>
                 ))}
@@ -184,7 +184,7 @@ const Payment = () => {
           )}
 
           {/* Amount Summary */}
-          <Card className="shadow-card border-primary/30">
+          <Card className="shadow-card border-primary/30 bg-card">
             <CardContent className="p-6">
               <div className="space-y-3">
                 <div className="flex justify-between text-muted-foreground">
@@ -197,10 +197,10 @@ const Payment = () => {
                 </div>
                 <div className="border-t border-border pt-3 flex justify-between items-center">
                   <div>
-                    <h4 className="text-lg font-heading font-semibold">Total</h4>
+                    <h4 className="text-lg font-heading font-semibold text-foreground">Total</h4>
                     <p className="text-xs text-muted-foreground">All inclusive</p>
                   </div>
-                  <div className="text-3xl font-heading font-bold text-primary">RM {totalAmount}</div>
+                  <div className="text-3xl font-heading font-bold text-accent">RM {totalAmount}</div>
                 </div>
               </div>
             </CardContent>
