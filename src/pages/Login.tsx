@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Mountain } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import frentLogoText from "@/assets/frent-logo-text.png";
+import frentLogoIcon from "@/assets/frent-logo-icon.png";
 
 const Login = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLogin, setIsLogin] = useState(true);
+  const [viewMode, setViewMode] = useState<"tourist" | "localbuddy">("tourist");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,9 +24,13 @@ const Login = () => {
       return;
     }
 
-    // Mock authentication
     toast.success(isLogin ? "Welcome back!" : "Account created successfully!");
-    navigate("/home");
+    
+    if (viewMode === "tourist") {
+      navigate("/home");
+    } else {
+      navigate("/buddy-dashboard");
+    }
   };
 
   return (
@@ -32,13 +39,50 @@ const Login = () => {
       
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-8">
+          {/* Theme Toggle */}
+          <div className="flex justify-end">
+            <ThemeToggle />
+          </div>
+
+          {/* View Mode Toggle */}
+          <div className="flex justify-center">
+            <div className="inline-flex rounded-lg border border-border p-1 bg-muted">
+              <button
+                onClick={() => setViewMode("tourist")}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                  viewMode === "tourist"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Tourist View
+              </button>
+              <button
+                onClick={() => setViewMode("localbuddy")}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                  viewMode === "localbuddy"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Local Buddy View
+              </button>
+            </div>
+          </div>
+
           <div className="text-center space-y-4">
             <div className="flex justify-center">
-              <div className="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center shadow-soft">
-                <Mountain className="w-12 h-12 text-primary-foreground" />
-              </div>
+              <img 
+                src={frentLogoIcon} 
+                alt="frent logo" 
+                className="w-24 h-24 object-contain"
+              />
             </div>
-            <h2 className="text-3xl font-heading font-bold text-foreground">frent</h2>
+            <img 
+              src={frentLogoText} 
+              alt="frent" 
+              className="h-12 mx-auto object-contain"
+            />
             <p className="text-muted-foreground text-sm max-w-xs mx-auto">
               Your chill local friend meets sleek travel tech
             </p>

@@ -7,8 +7,10 @@ import Login from "./pages/Login";
 import Home from "./pages/Home";
 import Booking from "./pages/Booking";
 import Payment from "./pages/Payment";
+import TripConfirmation from "./pages/TripConfirmation";
 import Messages from "./pages/Messages";
 import Review from "./pages/Review";
+import BuddyDashboard from "./pages/BuddyDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,8 +26,10 @@ const App = () => (
           <Route path="/home" element={<Home />} />
           <Route path="/booking" element={<Booking />} />
           <Route path="/payment" element={<Payment />} />
+          <Route path="/trip-confirmation" element={<TripConfirmation />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/review" element={<Review />} />
+          <Route path="/buddy-dashboard" element={<BuddyDashboard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { CreditCard, Wallet } from "lucide-react";
+import { CreditCard, Wallet, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 
 const Payment = () => {
   const navigate = useNavigate();
   const [paymentMethod, setPaymentMethod] = useState("card");
+  const [selectedEwallet, setSelectedEwallet] = useState<string | null>(null);
   const [cardNumber, setCardNumber] = useState("");
   const [cardName, setCardName] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
@@ -19,21 +19,30 @@ const Payment = () => {
 
   const totalAmount = localStorage.getItem("bookingAmount") || "150";
 
+  const ewallets = [
+    { id: "tng", name: "Touch 'n Go eWallet", color: "#015ABF" },
+    { id: "grabpay", name: "GrabPay", color: "#00B14F" },
+    { id: "boost", name: "Boost", color: "#EE2E24" },
+  ];
+
   const handlePayment = () => {
     if (paymentMethod === "card") {
       if (!cardNumber || !cardName || !expiryDate || !cvv) {
         toast.error("Please fill in all card details");
         return;
       }
+    } else if (paymentMethod === "ewallet" && !selectedEwallet) {
+      toast.error("Please select an e-wallet");
+      return;
     }
     
     toast.success("Payment processed successfully!");
-    setTimeout(() => navigate("/review"), 1000);
+    setTimeout(() => navigate("/trip-confirmation"), 1000);
   };
 
   return (
     <div className="min-h-screen bg-background pb-10">
-      <PageBanner>Payment</PageBanner>
+      <PageBanner showBack>Payment</PageBanner>
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-2xl mx-auto space-y-6">
@@ -43,28 +52,48 @@ const Payment = () => {
               <h4 className="text-lg font-heading font-semibold">Payment Method</h4>
             </CardHeader>
             <CardContent className="space-y-4">
-              <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
-                <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
-                  <RadioGroupItem value="card" id="card" />
-                  <Label htmlFor="card" className="flex-1 cursor-pointer flex items-center gap-2">
-                    <CreditCard className="w-5 h-5" />
-                    <div>
-                      <div className="font-medium">Credit/Debit Card</div>
-                      <div className="text-sm text-muted-foreground">Pay securely with your card</div>
-                    </div>
-                  </Label>
+              <button
+                onClick={() => {
+                  setPaymentMethod("card");
+                  setSelectedEwallet(null);
+                }}
+                className={`w-full flex items-center space-x-3 p-4 rounded-lg border-2 transition-all ${
+                  paymentMethod === "card"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/50"
+                }`}
+              >
+                <div className={`p-2 rounded-lg ${paymentMethod === "card" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                  <CreditCard className="w-5 h-5" />
                 </div>
-                <div className="flex items-center space-x-3 p-4 rounded-lg border border-border hover:border-primary transition-colors">
-                  <RadioGroupItem value="ewallet" id="ewallet" />
-                  <Label htmlFor="ewallet" className="flex-1 cursor-pointer flex items-center gap-2">
-                    <Wallet className="w-5 h-5" />
-                    <div>
-                      <div className="font-medium">E-Wallet</div>
-                      <div className="text-sm text-muted-foreground">Touch 'n Go, GrabPay, Boost</div>
-                    </div>
-                  </Label>
+                <div className="flex-1 text-left">
+                  <div className="font-medium">Credit/Debit Card</div>
+                  <div className="text-sm text-muted-foreground">Visa, Mastercard, AMEX</div>
                 </div>
-              </RadioGroup>
+                {paymentMethod === "card" && (
+                  <div className="w-4 h-4 rounded-full bg-primary" />
+                )}
+              </button>
+
+              <button
+                onClick={() => setPaymentMethod("ewallet")}
+                className={`w-full flex items-center space-x-3 p-4 rounded-lg border-2 transition-all ${
+                  paymentMethod === "ewallet"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/50"
+                }`}
+              >
+                <div className={`p-2 rounded-lg ${paymentMethod === "ewallet" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                  <Wallet className="w-5 h-5" />
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="font-medium">E-Wallet</div>
+                  <div className="text-sm text-muted-foreground">Touch 'n Go, GrabPay, Boost</div>
+                </div>
+                {paymentMethod === "ewallet" && (
+                  <div className="w-4 h-4 rounded-full bg-primary" />
+                )}
+              </button>
             </CardContent>
           </Card>
 
@@ -128,18 +157,28 @@ const Payment = () => {
                 <h4 className="text-lg font-heading font-semibold">Select E-Wallet</h4>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button variant="outline" className="w-full justify-start h-14">
-                  <img src="https://upload.wikimedia.org/wikipedia/commons/7/72/Logo_of_Touch_%27n_Go_eWallet.png" alt="TnG" className="w-8 h-8 mr-3" />
-                  Touch 'n Go eWallet
-                </Button>
-                <Button variant="outline" className="w-full justify-start h-14">
-                  <img src="https://upload.wikimedia.org/wikipedia/commons/8/8b/GrabPay_logo.svg" alt="GrabPay" className="w-8 h-8 mr-3" />
-                  GrabPay
-                </Button>
-                <Button variant="outline" className="w-full justify-start h-14">
-                  <img src="https://seeklogo.com/images/B/boost-logo-51B73A36A2-seeklogo.com.png" alt="Boost" className="w-8 h-8 mr-3" />
-                  Boost
-                </Button>
+                {ewallets.map((wallet) => (
+                  <button
+                    key={wallet.id}
+                    onClick={() => setSelectedEwallet(wallet.id)}
+                    className={`w-full flex items-center p-4 rounded-lg border-2 transition-all ${
+                      selectedEwallet === wallet.id
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-primary/50"
+                    }`}
+                  >
+                    <div 
+                      className="w-10 h-10 rounded-lg flex items-center justify-center mr-4"
+                      style={{ backgroundColor: wallet.color }}
+                    >
+                      <Smartphone className="w-5 h-5 text-white" />
+                    </div>
+                    <span className="font-medium flex-1 text-left">{wallet.name}</span>
+                    {selectedEwallet === wallet.id && (
+                      <div className="w-4 h-4 rounded-full bg-primary" />
+                    )}
+                  </button>
+                ))}
               </CardContent>
             </Card>
           )}

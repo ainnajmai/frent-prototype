@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
@@ -16,19 +16,12 @@ const Booking = () => {
   const [searchParams] = useSearchParams();
   const experienceType = searchParams.get("experience") || "photography";
 
-  // Photography options
   const [photoPackage, setPhotoPackage] = useState("portrait");
   const [equipment, setEquipment] = useState("dslr");
-
-  // Food options
   const [mealType, setMealType] = useState("lunch");
   const [cuisine, setCuisine] = useState("mixed");
-  
-  // Island options
   const [boatType, setBoatType] = useState("speedboat");
   const [activities, setActivities] = useState<string[]>(["snorkeling"]);
-
-  // Common options
   const [halal, setHalal] = useState(false);
   const [car, setCar] = useState(false);
 
@@ -76,7 +69,7 @@ const Booking = () => {
 
   return (
     <div className="min-h-screen bg-background pb-10">
-      <PageBanner>{getExperienceTitle()}</PageBanner>
+      <PageBanner showBack>{getExperienceTitle()}</PageBanner>
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-3xl mx-auto space-y-6">
