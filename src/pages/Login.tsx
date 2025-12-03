@@ -75,13 +75,13 @@ const Login = () => {
               <img 
                 src={frentLogoIcon} 
                 alt="frent logo" 
-                className="w-24 h-24 object-contain"
+                className="w-32 h-32 object-contain"
               />
             </div>
             <img 
               src={frentLogoText} 
               alt="frent" 
-              className="h-12 mx-auto object-contain"
+              className="h-16 mx-auto object-contain"
             />
             <p className="text-muted-foreground text-sm max-w-xs mx-auto">
               Your chill local friend meets sleek travel tech
