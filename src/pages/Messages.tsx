@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Send, ArrowLeft } from "lucide-react";
+import { Send } from "lucide-react";
 import guideProfile from "@/assets/guide-profile.jpg";
 
 interface Message {
@@ -16,7 +15,6 @@ interface Message {
 }
 
 const Messages = () => {
-  const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
@@ -52,7 +50,6 @@ const Messages = () => {
     setMessages([...messages, message]);
     setNewMessage("");
 
-    // Simulate guide response after 2 seconds
     setTimeout(() => {
       const guideResponse: Message = {
         id: messages.length + 2,
@@ -66,17 +63,7 @@ const Messages = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner>
-        <div className="flex items-center gap-3 w-full">
-          <button
-            onClick={() => navigate(-1)}
-            className="text-primary-foreground hover:text-primary-foreground/80 transition-colors"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <span>Messages</span>
-        </div>
-      </PageBanner>
+      <PageBanner showBack>Messages</PageBanner>
       
       <div className="container mx-auto px-6 py-6 flex-1 flex flex-col max-w-4xl">
         {/* Guide Info */}

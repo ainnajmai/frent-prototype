@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { ExperienceCard } from "@/components/ExperienceCard";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import photographySpot from "@/assets/photography-spot.jpg";
 import localFood from "@/assets/local-food.jpg";
 import islandHopping from "@/assets/island-hopping.jpg";
@@ -45,12 +46,15 @@ const Home = () => {
       <PageBanner>
         <div className="flex items-center justify-between w-full">
           <span>Discover Sabah</span>
-          <button
-            onClick={handleLogout}
-            className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
-          >
-            Logout
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+            >
+              Logout
+            </button>
+          </div>
         </div>
       </PageBanner>
       

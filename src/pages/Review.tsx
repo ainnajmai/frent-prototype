@@ -42,7 +42,7 @@ const Review = () => {
 
   return (
     <div className="min-h-screen bg-background pb-10">
-      <PageBanner>Rate Your Experience</PageBanner>
+      <PageBanner showBack>Rate Your Experience</PageBanner>
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-2xl mx-auto space-y-8">
