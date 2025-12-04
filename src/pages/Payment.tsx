@@ -71,7 +71,7 @@ const Payment = () => {
                   <div className="text-sm text-muted-foreground">Visa, Mastercard, AMEX</div>
                 </div>
                 {paymentMethod === "card" && (
-                  <div className="w-4 h-4 rounded-full bg-accent" />
+                  <div className="w-4 h-4 rounded-full bg-nature" />
                 )}
               </button>
 
@@ -91,7 +91,7 @@ const Payment = () => {
                   <div className="text-sm text-muted-foreground">Touch 'n Go, GrabPay, Boost</div>
                 </div>
                 {paymentMethod === "ewallet" && (
-                  <div className="w-4 h-4 rounded-full bg-accent" />
+                  <div className="w-4 h-4 rounded-full bg-nature" />
                 )}
               </button>
             </CardContent>
@@ -175,7 +175,7 @@ const Payment = () => {
                     </div>
                     <span className="font-medium flex-1 text-left text-foreground">{wallet.name}</span>
                     {selectedEwallet === wallet.id && (
-                      <div className="w-4 h-4 rounded-full bg-accent" />
+                      <div className="w-4 h-4 rounded-full bg-nature" />
                     )}
                   </button>
                 ))}
@@ -200,7 +200,7 @@ const Payment = () => {
                     <h4 className="text-lg font-heading font-semibold text-foreground">Total</h4>
                     <p className="text-xs text-muted-foreground">All inclusive</p>
                   </div>
-                  <div className="text-3xl font-heading font-bold text-accent">RM {totalAmount}</div>
+                  <div className="text-3xl font-heading font-bold text-nature">RM {totalAmount}</div>
                 </div>
               </div>
             </CardContent>
