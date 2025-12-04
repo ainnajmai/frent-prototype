@@ -67,7 +67,7 @@ const Review = () => {
                       <Star
                         className={`w-12 h-12 transition-colors ${
                           star <= (hoveredRating || rating)
-                            ? "fill-accent text-accent"
+                            ? "fill-nature text-nature"
                             : "text-muted stroke-muted-foreground"
                         }`}
                       />
@@ -76,7 +76,7 @@ const Review = () => {
                 </div>
 
                 {rating > 0 && (
-                  <p className="text-lg font-medium text-primary animate-in fade-in duration-300">
+                  <p className="text-lg font-medium text-nature animate-in fade-in duration-300">
                     {rating === 5 && "Excellent! 🌟"}
                     {rating === 4 && "Great! 😊"}
                     {rating === 3 && "Good 👍"}
@@ -103,8 +103,8 @@ const Review = () => {
                       variant={isSelected ? "default" : "outline"}
                       className={`cursor-pointer px-4 py-2 text-sm transition-all ${
                         isSelected 
-                          ? "bg-primary text-primary-foreground border-primary" 
-                          : "hover:border-primary"
+                          ? "bg-nature text-nature-foreground border-nature" 
+                          : "hover:border-nature"
                       }`}
                       onClick={() => toggleQuality(quality.id)}
                     >

@@ -89,14 +89,14 @@ const Booking = () => {
                     <h3 className="text-2xl font-heading font-bold text-foreground">Marcus Tan</h3>
                     <div className="flex items-center gap-2 mt-2">
                       <div className="flex items-center gap-1">
-                        <Star className="w-4 h-4 fill-accent text-accent" />
+                        <Star className="w-4 h-4 fill-nature text-nature" />
                         <span className="font-semibold">4.9</span>
                       </div>
                       <span className="text-muted-foreground text-sm">• 127 reviews</span>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="default" className="bg-accent/20 text-accent-foreground border-accent/30">
+                    <Badge variant="default" className="bg-nature/20 text-nature border-nature/30">
                       {experienceType === "photography" && "Pro Photographer"}
                       {experienceType === "food" && "Food Expert"}
                       {experienceType === "island" && "Island Guide"}
@@ -321,7 +321,7 @@ const Booking = () => {
                   <p className="text-sm text-muted-foreground">All inclusive</p>
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-heading font-bold text-accent">RM {calculatePrice()}</div>
+                  <div className="text-3xl font-heading font-bold text-nature">RM {calculatePrice()}</div>
                 </div>
               </div>
             </CardContent>

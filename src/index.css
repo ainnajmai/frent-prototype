@@ -34,7 +34,8 @@
 
     --radius: 0.75rem;
 
-    --nature: 115 55% 22%;
+    --nature: 115 55% 32%;
+    --nature-foreground: 0 0% 100%;
     --adventure: 207 52% 69%;
 
     --gradient-primary: linear-gradient(135deg, hsl(115 55% 22%), hsl(115 55% 32%));
@@ -75,6 +76,9 @@
 
     --shadow-soft: 0 4px 20px -4px hsl(0 0% 0% / 0.4);
     --shadow-card: 0 2px 10px -2px hsl(0 0% 0% / 0.3);
+
+    --nature: 115 50% 45%;
+    --nature-foreground: 0 0% 100%;
   }
 }
 
