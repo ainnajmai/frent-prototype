@@ -72,17 +72,21 @@ const Login = () => {
 
           <div className="text-center space-y-4">
             <div className="flex justify-center">
+              <div className="bg-[#F5F0E8] rounded-2xl p-4">
+                <img 
+                  src={frentLogoIcon} 
+                  alt="frent logo" 
+                  className="w-32 h-32 object-contain"
+                />
+              </div>
+            </div>
+            <div className="bg-[#F5F0E8] rounded-xl px-6 py-3 inline-block">
               <img 
-                src={frentLogoIcon} 
-                alt="frent logo" 
-                className="w-32 h-32 object-contain"
+                src={frentLogoText} 
+                alt="frent" 
+                className="h-16 object-contain"
               />
             </div>
-            <img 
-              src={frentLogoText} 
-              alt="frent" 
-              className="h-16 mx-auto object-contain"
-            />
             <p className="text-muted-foreground text-sm max-w-xs mx-auto">
               Your chill local friend meets sleek travel tech
             </p>
