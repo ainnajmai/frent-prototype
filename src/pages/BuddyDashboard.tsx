@@ -1,8 +1,40 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Calendar, MessageCircle, Star, Users } from "lucide-react";
+import { DollarSign, CheckCircle, Star, TrendingUp, User } from "lucide-react";
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { Bar, BarChart, XAxis, YAxis } from "recharts";
+
+const weeklyRevenueData = [
+  { day: "Mon", revenue: 120 },
+  { day: "Tue", revenue: 85 },
+  { day: "Wed", revenue: 200 },
+  { day: "Thu", revenue: 150 },
+  { day: "Fri", revenue: 280 },
+  { day: "Sat", revenue: 320 },
+  { day: "Sun", revenue: 175 },
+];
+
+const chartConfig = {
+  revenue: {
+    label: "Revenue",
+    color: "hsl(var(--nature))",
+  },
+} satisfies ChartConfig;
+
+const recentPayments = [
+  { id: 1, name: "Sarah Johnson", amount: 85, date: "Today, 2:30 PM", experience: "Island Hopping" },
+  { id: 2, name: "Mike Chen", amount: 120, date: "Today, 10:15 AM", experience: "Photography Tour" },
+  { id: 3, name: "Emma Wilson", amount: 65, date: "Yesterday, 4:45 PM", experience: "Food Tour" },
+  { id: 4, name: "David Lee", amount: 150, date: "Yesterday, 11:00 AM", experience: "Photography Tour" },
+  { id: 5, name: "Anna Garcia", amount: 95, date: "Dec 2, 3:20 PM", experience: "Island Hopping" },
+];
 
 const BuddyDashboard = () => {
   const navigate = useNavigate();
@@ -30,40 +62,100 @@ const BuddyDashboard = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-4xl mx-auto space-y-6">
-          <p className="text-muted-foreground text-center">
-            Welcome, Local Buddy! This dashboard is coming soon.
-          </p>
-          
+          {/* Stats Grid */}
           <div className="grid grid-cols-2 gap-4">
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <Calendar className="w-8 h-8 mx-auto mb-2 text-primary" />
-                <h3 className="font-heading font-semibold">Bookings</h3>
-                <p className="text-2xl font-bold text-primary">0</p>
+                <DollarSign className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <h3 className="font-heading font-semibold text-foreground">Total Earnings</h3>
+                <p className="text-2xl font-bold text-nature">RM 4,850</p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <MessageCircle className="w-8 h-8 mx-auto mb-2 text-primary" />
-                <h3 className="font-heading font-semibold">Messages</h3>
-                <p className="text-2xl font-bold text-primary">0</p>
+                <CheckCircle className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <h3 className="font-heading font-semibold text-foreground">Completed Sessions</h3>
+                <p className="text-2xl font-bold text-nature">127</p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <Star className="w-8 h-8 mx-auto mb-2 text-primary" />
-                <h3 className="font-heading font-semibold">Rating</h3>
-                <p className="text-2xl font-bold text-primary">-</p>
+                <Star className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <h3 className="font-heading font-semibold text-foreground">Rating</h3>
+                <p className="text-2xl font-bold text-nature">4.9 ⭐</p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 mx-auto mb-2 text-primary" />
-                <h3 className="font-heading font-semibold">Tourists</h3>
-                <p className="text-2xl font-bold text-primary">0</p>
+                <TrendingUp className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <h3 className="font-heading font-semibold text-foreground">Avg. per Session</h3>
+                <p className="text-2xl font-bold text-nature">RM 38</p>
               </CardContent>
             </Card>
           </div>
+
+          {/* Weekly Revenue Chart */}
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-heading">Weekly Revenue</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={chartConfig} className="h-[200px] w-full">
+                <BarChart data={weeklyRevenueData}>
+                  <XAxis 
+                    dataKey="day" 
+                    tickLine={false} 
+                    axisLine={false}
+                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                  />
+                  <YAxis 
+                    tickLine={false} 
+                    axisLine={false}
+                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tickFormatter={(value) => `RM${value}`}
+                  />
+                  <ChartTooltip 
+                    content={<ChartTooltipContent />}
+                    formatter={(value) => [`RM ${value}`, "Revenue"]}
+                  />
+                  <Bar 
+                    dataKey="revenue" 
+                    fill="hsl(var(--nature))" 
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+
+          {/* Recent Payments */}
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-heading">Recent Payments</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {recentPayments.map((payment) => (
+                <div 
+                  key={payment.id} 
+                  className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                      <User className="w-5 h-5 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">{payment.name}</p>
+                      <p className="text-sm text-muted-foreground">{payment.experience}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-nature">+RM {payment.amount}</p>
+                    <p className="text-xs text-muted-foreground">{payment.date}</p>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
