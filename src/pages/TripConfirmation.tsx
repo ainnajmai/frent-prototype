@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
+import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,6 +20,11 @@ const TripConfirmation = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-2xl mx-auto space-y-6">
+          {/* Logo Button */}
+          <div className="flex justify-start">
+            <LogoButton />
+          </div>
+
           {/* Status Card */}
           <Card className="shadow-card border-primary/30">
             <CardContent className="p-8 text-center">
