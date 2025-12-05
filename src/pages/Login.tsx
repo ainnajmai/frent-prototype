@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
+import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAuth } from "@/contexts/AuthContext";
 import frentLogoText from "@/assets/frent-logo-text.png";
 import frentLogoIcon from "@/assets/frent-logo-icon.png";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLogin, setIsLogin] = useState(true);
@@ -24,10 +27,11 @@ const Login = () => {
       return;
     }
 
+    login();
     toast.success(isLogin ? "Welcome back!" : "Account created successfully!");
     
     if (viewMode === "tourist") {
-      navigate("/home");
+      navigate("/");
     } else {
       navigate("/buddy-dashboard");
     }
@@ -39,8 +43,9 @@ const Login = () => {
       
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-8">
-          {/* Theme Toggle */}
-          <div className="flex justify-end">
+          {/* Logo & Theme Toggle */}
+          <div className="flex justify-between items-center">
+            <LogoButton />
             <ThemeToggle />
           </div>
 

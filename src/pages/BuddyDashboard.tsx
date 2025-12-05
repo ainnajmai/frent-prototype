@@ -1,8 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
+import { LogoButton } from "@/components/LogoButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, CheckCircle, Star, TrendingUp, User } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   ChartConfig,
   ChartContainer,
@@ -38,8 +40,10 @@ const recentPayments = [
 
 const BuddyDashboard = () => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const handleLogout = () => {
+    logout();
     navigate("/");
   };
 
@@ -62,6 +66,11 @@ const BuddyDashboard = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-4xl mx-auto space-y-6">
+          {/* Logo Button */}
+          <div className="flex justify-start">
+            <LogoButton />
+          </div>
+
           {/* Stats Grid */}
           <div className="grid grid-cols-2 gap-4">
             <Card className="shadow-card">

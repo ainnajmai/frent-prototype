@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
+import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,6 +47,11 @@ const Payment = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-2xl mx-auto space-y-6">
+          {/* Logo Button */}
+          <div className="flex justify-start">
+            <LogoButton />
+          </div>
+
           {/* Payment Method */}
           <Card className="shadow-card">
             <CardHeader>
