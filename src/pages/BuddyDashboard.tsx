@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
+import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, CheckCircle, Star, TrendingUp, User } from "lucide-react";
@@ -47,7 +48,7 @@ const BuddyDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <PageBanner showLogo={false}>
         <div className="flex items-center justify-between w-full">
           <span>Local Buddy Dashboard</span>
@@ -62,6 +63,7 @@ const BuddyDashboard = () => {
           </div>
         </div>
       </PageBanner>
+      <BuddyNavbar />
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-4xl mx-auto space-y-6">
