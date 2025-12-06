@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
-import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,9 +42,8 @@ const Login = () => {
       
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-8">
-          {/* Logo & Theme Toggle */}
-          <div className="flex justify-between items-center">
-            <LogoButton />
+          {/* Theme Toggle */}
+          <div className="flex justify-end">
             <ThemeToggle />
           </div>
 

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { PageBanner } from "@/components/PageBanner";
-import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -67,11 +66,6 @@ const Messages = () => {
       <PageBanner showBack>Messages</PageBanner>
       
       <div className="container mx-auto px-6 py-6 flex-1 flex flex-col max-w-4xl">
-        {/* Logo Button */}
-        <div className="flex justify-start mb-4">
-          <LogoButton />
-        </div>
-
         {/* Guide Info */}
         <Card className="shadow-card mb-4">
           <CardContent className="p-4">

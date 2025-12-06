@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
-import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,11 +46,6 @@ const Review = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-2xl mx-auto space-y-8">
-          {/* Logo Button */}
-          <div className="flex justify-start">
-            <LogoButton />
-          </div>
-
           {/* Star Rating */}
           <Card className="shadow-card">
             <CardContent className="p-8">
