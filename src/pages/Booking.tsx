@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
-import { LogoButton } from "@/components/LogoButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -149,11 +148,6 @@ const Booking = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-3xl mx-auto space-y-6">
-          {/* Logo Button */}
-          <div className="flex justify-start">
-            <LogoButton />
-          </div>
-
           {/* Guide Profile */}
           <Card className="overflow-hidden shadow-card">
             <CardContent className="p-6">
