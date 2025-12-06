@@ -12,6 +12,10 @@ import TripConfirmation from "./pages/TripConfirmation";
 import Messages from "./pages/Messages";
 import Review from "./pages/Review";
 import BuddyDashboard from "./pages/BuddyDashboard";
+import BuddyProfile from "./pages/BuddyProfile";
+import BuddyBookings from "./pages/BuddyBookings";
+import BuddyMessages from "./pages/BuddyMessages";
+import BuddySuggestions from "./pages/BuddySuggestions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +36,10 @@ const App = () => (
             <Route path="/messages" element={<Messages />} />
             <Route path="/review" element={<Review />} />
             <Route path="/buddy-dashboard" element={<BuddyDashboard />} />
+            <Route path="/buddy-profile" element={<BuddyProfile />} />
+            <Route path="/buddy-bookings" element={<BuddyBookings />} />
+            <Route path="/buddy-messages" element={<BuddyMessages />} />
+            <Route path="/buddy-suggestions" element={<BuddySuggestions />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
