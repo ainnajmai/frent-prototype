@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Calendar, Clock, Check, X } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface BookingRequest {
   id: string;
@@ -24,7 +27,7 @@ const mockBookings: BookingRequest[] = [
   {
     id: "1",
     touristName: "John Smith",
-    touristAvatar: "",
+    touristAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face",
     experience: "Hidden Photography Spots",
     date: "Dec 15, 2025",
     time: "9:00 AM",
@@ -35,7 +38,7 @@ const mockBookings: BookingRequest[] = [
   {
     id: "2",
     touristName: "Sarah Johnson",
-    touristAvatar: "",
+    touristAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=face",
     experience: "Local Food Tour",
     date: "Dec 16, 2025",
     time: "11:00 AM",
@@ -46,7 +49,7 @@ const mockBookings: BookingRequest[] = [
   {
     id: "3",
     touristName: "Michael Lee",
-    touristAvatar: "",
+    touristAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=face",
     experience: "Island Hopping Adventure",
     date: "Dec 18, 2025",
     time: "7:00 AM",
@@ -57,7 +60,7 @@ const mockBookings: BookingRequest[] = [
   {
     id: "4",
     touristName: "Emma Wilson",
-    touristAvatar: "",
+    touristAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
     experience: "Hidden Photography Spots",
     date: "Dec 20, 2025",
     time: "6:00 AM",
@@ -68,7 +71,14 @@ const mockBookings: BookingRequest[] = [
 ];
 
 export default function BuddyBookings() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [bookings, setBookings] = useState<BookingRequest[]>(mockBookings);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   const handleAccept = (id: string) => {
     setBookings(bookings.map(b => 
@@ -88,7 +98,20 @@ export default function BuddyBookings() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner showLogo={false}>Booking Requests</PageBanner>
+      <PageBanner showLogo={false}>
+        <div className="flex items-center justify-between w-full">
+          <span>Booking Requests</span>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </PageBanner>
       <BuddyNavbar />
       
       <div className="container mx-auto px-6 py-8">
@@ -113,11 +136,11 @@ export default function BuddyBookings() {
               <Card key={booking.id} className="shadow-card overflow-hidden">
                 <CardContent className="p-0">
                   {/* Header with price */}
-                  <div className="bg-primary/10 px-4 py-3 flex items-center justify-between">
-                    <Badge variant="secondary" className="bg-primary/20 text-primary">
+                  <div className="bg-nature/10 dark:bg-nature/20 px-4 py-3 flex items-center justify-between">
+                    <Badge variant="secondary" className="bg-nature/20 dark:bg-nature/30 text-nature dark:text-nature">
                       {booking.experience}
                     </Badge>
-                    <span className="text-lg font-bold text-primary">
+                    <span className="text-lg font-bold text-nature dark:text-nature">
                       RM {booking.totalPrice}
                     </span>
                   </div>

@@ -14,13 +14,13 @@ import {
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
 const weeklyRevenueData = [
-  { day: "Mon", revenue: 120 },
-  { day: "Tue", revenue: 85 },
-  { day: "Wed", revenue: 200 },
-  { day: "Thu", revenue: 150 },
-  { day: "Fri", revenue: 280 },
-  { day: "Sat", revenue: 320 },
-  { day: "Sun", revenue: 175 },
+  { day: "Mon", revenue: 380 },
+  { day: "Tue", revenue: 420 },
+  { day: "Wed", revenue: 560 },
+  { day: "Thu", revenue: 340 },
+  { day: "Fri", revenue: 680 },
+  { day: "Sat", revenue: 720 },
+  { day: "Sun", revenue: 450 },
 ];
 
 const chartConfig = {
@@ -31,11 +31,11 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 const recentPayments = [
-  { id: 1, name: "Sarah Johnson", amount: 85, date: "Today, 2:30 PM", experience: "Island Hopping" },
-  { id: 2, name: "Mike Chen", amount: 120, date: "Today, 10:15 AM", experience: "Photography Tour" },
-  { id: 3, name: "Emma Wilson", amount: 65, date: "Yesterday, 4:45 PM", experience: "Food Tour" },
-  { id: 4, name: "David Lee", amount: 150, date: "Yesterday, 11:00 AM", experience: "Photography Tour" },
-  { id: 5, name: "Anna Garcia", amount: 95, date: "Dec 2, 3:20 PM", experience: "Island Hopping" },
+  { id: 1, name: "Sarah Johnson", amount: 185, date: "Today, 2:30 PM", experience: "Island Hopping" },
+  { id: 2, name: "Mike Chen", amount: 220, date: "Today, 10:15 AM", experience: "Photography Tour" },
+  { id: 3, name: "Emma Wilson", amount: 165, date: "Yesterday, 4:45 PM", experience: "Food Tour" },
+  { id: 4, name: "David Lee", amount: 250, date: "Yesterday, 11:00 AM", experience: "Photography Tour" },
+  { id: 5, name: "Anna Garcia", amount: 195, date: "Dec 2, 3:20 PM", experience: "Island Hopping" },
 ];
 
 const BuddyDashboard = () => {
@@ -72,30 +72,30 @@ const BuddyDashboard = () => {
           <div className="grid grid-cols-2 gap-4">
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <DollarSign className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <DollarSign className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Total Earnings</h3>
-                <p className="text-2xl font-bold text-nature">RM 4,850</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">RM 24,850</p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <CheckCircle className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <CheckCircle className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Completed Sessions</h3>
-                <p className="text-2xl font-bold text-nature">127</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">127</p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <Star className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <Star className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Rating</h3>
-                <p className="text-2xl font-bold text-nature">4.9 ⭐</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">4.9 ⭐</p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
-                <TrendingUp className="w-8 h-8 mx-auto mb-2 text-nature" />
+                <TrendingUp className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Avg. per Session</h3>
-                <p className="text-2xl font-bold text-nature">RM 38</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">RM 196</p>
               </CardContent>
             </Card>
           </div>
@@ -155,7 +155,7 @@ const BuddyDashboard = () => {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-nature">+RM {payment.amount}</p>
+                    <p className="font-semibold text-nature dark:text-nature">+RM {payment.amount}</p>
                     <p className="text-xs text-muted-foreground">{payment.date}</p>
                   </div>
                 </div>

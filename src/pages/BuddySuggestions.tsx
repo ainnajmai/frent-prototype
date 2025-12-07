@@ -1,8 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, TrendingUp, MapPin, Sun, Camera, Utensils, Waves } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Sparkles, TrendingUp, Sun, Camera, Utensils, Waves, MapPin } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Suggestion {
   id: string;
@@ -90,25 +93,46 @@ const getTrendBadge = (trend: string) => {
     case "hot":
       return <Badge className="bg-destructive/20 text-destructive border-destructive/30">🔥 Hot</Badge>;
     case "rising":
-      return <Badge className="bg-primary/20 text-primary border-primary/30">📈 Rising</Badge>;
+      return <Badge className="bg-nature/20 text-nature dark:text-nature border-nature/30">📈 Rising</Badge>;
     default:
       return <Badge variant="secondary">➡️ Steady</Badge>;
   }
 };
 
 export default function BuddySuggestions() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner showLogo={false}>AI Suggestions</PageBanner>
+      <PageBanner showLogo={false}>
+        <div className="flex items-center justify-between w-full">
+          <span>AI Suggestions</span>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </PageBanner>
       <BuddyNavbar />
       
       <div className="container mx-auto px-6 py-8">
         {/* Header */}
-        <Card className="shadow-card mb-6 bg-gradient-to-r from-primary/10 to-primary/5">
+        <Card className="shadow-card mb-6 bg-gradient-to-r from-nature/10 to-nature/5">
           <CardContent className="p-6">
             <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-primary/20 rounded-lg">
-                <Sparkles className="w-6 h-6 text-primary" />
+              <div className="p-2 bg-nature/20 rounded-lg">
+                <Sparkles className="w-6 h-6 text-nature dark:text-nature" />
               </div>
               <h2 className="text-xl font-bold text-foreground">Weekly Insights</h2>
             </div>
@@ -134,8 +158,8 @@ export default function BuddySuggestions() {
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="p-2 bg-accent rounded-lg">
-                        <Icon className="w-5 h-5 text-primary" />
+                      <div className="p-2 bg-nature/20 rounded-lg">
+                        <Icon className="w-5 h-5 text-nature dark:text-nature" />
                       </div>
                       <div>
                         <CardTitle className="text-base">{suggestion.title}</CardTitle>
@@ -158,7 +182,7 @@ export default function BuddySuggestions() {
                     <ul className="space-y-1">
                       {suggestion.tips.map((tip, idx) => (
                         <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
-                          <span className="text-primary mt-0.5">•</span>
+                          <span className="text-nature dark:text-nature mt-0.5">•</span>
                           {tip}
                         </li>
                       ))}

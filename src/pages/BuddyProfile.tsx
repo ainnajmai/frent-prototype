@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Button } from "@/components/ui/button";
@@ -7,20 +8,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Camera, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 import guideProfile from "@/assets/guide-profile.jpg";
 
 export default function BuddyProfile() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  
   const [profile, setProfile] = useState({
-    name: "Maya Chen",
-    email: "maya.chen@email.com",
+    name: "Marcus Tan",
+    email: "marcus.tan@email.com",
     phone: "+60 12-345 6789",
     location: "Kota Kinabalu, Sabah",
-    bio: "Hi! I'm Maya, a passionate local guide with 5 years of experience showing travelers the hidden gems of Sabah. I specialize in photography tours, food adventures, and island hopping expeditions.",
+    bio: "Hey there! I'm Marcus, your friendly local guide with 5 years of experience exploring the best of Sabah. Whether you're into capturing stunning sunrise shots at Mount Kinabalu, discovering hidden food gems in KK, or island hopping around TARP, I've got you covered. Let's make your Sabah adventure unforgettable!",
     languages: "English, Malay, Mandarin",
     experiences: "Photography Tours, Food Tours, Island Hopping",
   });
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   const handleSave = () => {
     toast.success("Profile updated successfully!");
@@ -28,7 +39,20 @@ export default function BuddyProfile() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner showLogo={false}>My Profile</PageBanner>
+      <PageBanner showLogo={false}>
+        <div className="flex items-center justify-between w-full">
+          <span>My Profile</span>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </PageBanner>
       <BuddyNavbar />
       
       <div className="container mx-auto px-6 py-8">
