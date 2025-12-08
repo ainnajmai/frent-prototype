@@ -1,8 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
+import { TouristNavbar } from "@/components/TouristNavbar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import photographySpot from "@/assets/photography-spot.jpg";
 import localFood from "@/assets/local-food.jpg";
 import islandHopping from "@/assets/island-hopping.jpg";
@@ -54,20 +56,29 @@ const Home = () => {
           <span>Discover Sabah</span>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            {isLoggedIn && (
-              <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                <User className="w-5 h-5 text-secondary-foreground" />
-              </div>
+            {isLoggedIn ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleAuthAction}
+                className="text-primary-foreground hover:bg-primary-foreground/20"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            ) : (
+              <button
+                onClick={handleAuthAction}
+                className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+              >
+                Login
+              </button>
             )}
-            <button
-              onClick={handleAuthAction}
-              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
-            >
-              {isLoggedIn ? "Logout" : "Login"}
-            </button>
           </div>
         </div>
       </PageBanner>
+
+      {isLoggedIn && <TouristNavbar />}
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-4xl mx-auto">
