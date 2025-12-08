@@ -11,6 +11,10 @@ import Payment from "./pages/Payment";
 import TripConfirmation from "./pages/TripConfirmation";
 import Messages from "./pages/Messages";
 import Review from "./pages/Review";
+import TouristProfile from "./pages/TouristProfile";
+import TouristMessages from "./pages/TouristMessages";
+import TouristHistory from "./pages/TouristHistory";
+import TouristBooking from "./pages/TouristBooking";
 import BuddyDashboard from "./pages/BuddyDashboard";
 import BuddyProfile from "./pages/BuddyProfile";
 import BuddyBookings from "./pages/BuddyBookings";
@@ -35,6 +39,10 @@ const App = () => (
             <Route path="/trip-confirmation" element={<TripConfirmation />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/review" element={<Review />} />
+            <Route path="/tourist-profile" element={<TouristProfile />} />
+            <Route path="/tourist-messages" element={<TouristMessages />} />
+            <Route path="/tourist-history" element={<TouristHistory />} />
+            <Route path="/tourist-booking" element={<TouristBooking />} />
             <Route path="/buddy-dashboard" element={<BuddyDashboard />} />
             <Route path="/buddy-profile" element={<BuddyProfile />} />
             <Route path="/buddy-bookings" element={<BuddyBookings />} />
