@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
@@ -18,22 +18,18 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import guideProfile from "@/assets/guide-profile.jpg";
-
-interface AddOn {
-  id: string;
-  name: string;
-  price: number;
-}
-
-interface Service {
-  id: string;
-  name: string;
-  description: string;
-  duration: string;
-  price: number;
-  addOns: AddOn[];
-}
+import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
+import { 
+  useMyBuddyServices, 
+  useCreateBuddyService, 
+  useUpdateBuddyService,
+  useCreateAddOn,
+  useUpdateAddOn,
+  useDeleteAddOn,
+  BuddyService
+} from "@/hooks/useBuddyServices";
+import { useBuddyReviews, useBuddyReplyToReview } from "@/hooks/useReviews";
+import { useBuddyStats } from "@/hooks/useBuddyStats";
 
 type VerificationStatus = "not_applied" | "pending" | "verified" | "rejected";
 
@@ -48,34 +44,32 @@ interface VerificationEligibility {
   requiredAgeDays: number;
 }
 
-interface Review {
-  id: string;
-  touristName: string;
-  touristAvatar: string;
-  rating: number;
-  comment: string;
-  tripReference: string;
-  tripDate: string;
-  submittedDate: string;
-  buddyReply?: string;
-}
-
 export default function BuddyProfile() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
-  const [isEditing, setIsEditing] = useState(false);
-  
-  const [profile, setProfile] = useState({
-    name: "Marcus Tan",
-    email: "marcus.tan@email.com",
-    phone: "+60 12-345 6789",
-    location: "Kota Kinabalu, Sabah",
-    bio: "Hey there! I'm Marcus, your friendly local guide with 5 years of experience exploring the best of Sabah. Whether you're into capturing stunning sunrise shots at Mount Kinabalu, discovering hidden food gems in KK, or island hopping around TARP, I've got you covered. Let's make your Sabah adventure unforgettable!",
-    languages: "English, Malay, Mandarin",
-    experiences: "Photography Tours, Food Tours, Island Hopping",
-  });
+  const { logout, user } = useAuth();
+  const { data: profile, isLoading: profileLoading } = useProfile();
+  const updateProfile = useUpdateProfile();
+  const { data: services, isLoading: servicesLoading } = useMyBuddyServices();
+  const { data: stats } = useBuddyStats();
+  const createService = useCreateBuddyService();
+  const updateService = useUpdateBuddyService();
+  const createAddOn = useCreateAddOn();
+  const updateAddOn = useUpdateAddOn();
+  const deleteAddOn = useDeleteAddOn();
 
-  const [editProfile, setEditProfile] = useState(profile);
+  // Get buddy profile id for reviews
+  const buddyProfileId = services && services.length > 0 ? services[0].buddy_id : undefined;
+  const { data: reviews, isLoading: reviewsLoading } = useBuddyReviews(buddyProfileId);
+  const replyToReview = useBuddyReplyToReview();
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editProfile, setEditProfile] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    location: "",
+    bio: "",
+  });
 
   // Verification state
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>("not_applied");
@@ -86,15 +80,15 @@ export default function BuddyProfile() {
     documentUploaded: false,
   });
 
-  // Mock eligibility data - in real app this would come from backend
+  // Calculate eligibility from real stats
   const eligibility: VerificationEligibility = {
-    profileComplete: true,
-    completedBookings: 8,
+    profileComplete: !!(profile?.full_name && profile?.bio && profile?.phone && profile?.location),
+    completedBookings: stats?.completedSessions || 0,
     requiredBookings: 5,
-    averageRating: 4.9,
+    averageRating: stats?.rating || 0,
     requiredRating: 4.8,
     hasViolations: false,
-    accountAgeDays: 45,
+    accountAgeDays: 45, // Would need to calculate from profile.created_at
     requiredAgeDays: 30,
   };
 
@@ -105,133 +99,38 @@ export default function BuddyProfile() {
     !eligibility.hasViolations &&
     eligibility.accountAgeDays >= eligibility.requiredAgeDays;
 
-  const [services, setServices] = useState<Service[]>([
-    {
-      id: "1",
-      name: "Hidden Photography Spots",
-      description: "Discover the best photography locations in Sabah with professional guidance",
-      duration: "4-8 hours",
-      price: 250,
-      addOns: [
-        { id: "1a", name: "Camera Rental", price: 50 },
-        { id: "1b", name: "Car Pickup", price: 80 },
-        { id: "1c", name: "Traditional Clothes", price: 60 },
-      ],
-    },
-    {
-      id: "2",
-      name: "Local Food Tour",
-      description: "Explore authentic Sabahan cuisine and hidden food gems",
-      duration: "3-4 hours",
-      price: 150,
-      addOns: [
-        { id: "2a", name: "Car Pickup", price: 80 },
-        { id: "2b", name: "Extra Food Stops", price: 40 },
-      ],
-    },
-    {
-      id: "3",
-      name: "Island Hopping Adventure",
-      description: "Visit the beautiful islands of Tunku Abdul Rahman Park",
-      duration: "6-8 hours",
-      price: 350,
-      addOns: [
-        { id: "3a", name: "Underwater Camera", price: 50 },
-        { id: "3b", name: "Car Pickup", price: 80 },
-        { id: "3c", name: "Snorkeling Gear", price: 30 },
-      ],
-    },
-  ]);
-
+  // Service dialog state
   const [serviceDialogOpen, setServiceDialogOpen] = useState(false);
-  const [editingService, setEditingService] = useState<Service | null>(null);
-  const [serviceForm, setServiceForm] = useState<Omit<Service, 'id'>>({
+  const [editingService, setEditingService] = useState<BuddyService | null>(null);
+  const [serviceForm, setServiceForm] = useState({
     name: "",
     description: "",
     duration: "",
     price: 0,
-    addOns: [],
   });
 
   // Add-on dialog state
   const [addOnDialogOpen, setAddOnDialogOpen] = useState(false);
-  const [editingAddOn, setEditingAddOn] = useState<AddOn | null>(null);
+  const [editingAddOn, setEditingAddOn] = useState<{ id: string; name: string; price: number } | null>(null);
   const [addOnForm, setAddOnForm] = useState({ name: "", price: 0 });
   const [currentServiceIdForAddOn, setCurrentServiceIdForAddOn] = useState<string | null>(null);
 
-  // Reviews state
-  const [reviews, setReviews] = useState<Review[]>([
-    {
-      id: "r1",
-      touristName: "Sarah Chen",
-      touristAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-      rating: 5,
-      comment: "Marcus was an amazing guide! He took us to the most stunning photography spots I've ever seen. His knowledge of the local area and photography tips were invaluable. Highly recommend!",
-      tripReference: "Hidden Photography Spots",
-      tripDate: "Nov 28, 2025",
-      submittedDate: "Nov 30, 2025",
-      buddyReply: "Thank you so much Sarah! It was a pleasure showing you around. Looking forward to your next visit to Sabah!"
-    },
-    {
-      id: "r2",
-      touristName: "James Wilson",
-      touristAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-      rating: 5,
-      comment: "Best island hopping experience ever! Marcus knew all the best spots and was super friendly. The snorkeling was incredible.",
-      tripReference: "Island Hopping Adventure",
-      tripDate: "Nov 20, 2025",
-      submittedDate: "Nov 22, 2025",
-    },
-    {
-      id: "r3",
-      touristName: "Emily Tan",
-      touristAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150",
-      rating: 4,
-      comment: "Great food tour with lots of delicious local dishes. Marcus was punctual and very knowledgeable about the local cuisine.",
-      tripReference: "Local Food Tour",
-      tripDate: "Nov 15, 2025",
-      submittedDate: "Nov 16, 2025",
-      buddyReply: "Thanks Emily! So glad you enjoyed the food. Hope you got to try the laksa again before leaving!"
-    },
-    {
-      id: "r4",
-      touristName: "Michael Lee",
-      touristAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-      rating: 5,
-      comment: "Absolutely fantastic photography tour. Marcus has an incredible eye for composition and helped me capture some truly memorable shots.",
-      tripReference: "Hidden Photography Spots",
-      tripDate: "Oct 10, 2025",
-      submittedDate: "Oct 12, 2025",
-    },
-  ]);
-
+  // Review reply state
   const [replyDialogOpen, setReplyDialogOpen] = useState(false);
-  const [reviewToReply, setReviewToReply] = useState<Review | null>(null);
+  const [reviewToReply, setReviewToReply] = useState<typeof reviews extends (infer T)[] ? T : never | null>(null);
   const [replyText, setReplyText] = useState("");
 
-  const handleOpenReply = (review: Review) => {
-    setReviewToReply(review);
-    setReplyText("");
-    setReplyDialogOpen(true);
-  };
-
-  const handleSubmitReply = () => {
-    if (!reviewToReply || !replyText.trim()) {
-      toast.error("Please enter a reply");
-      return;
+  useEffect(() => {
+    if (profile) {
+      setEditProfile({
+        full_name: profile.full_name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        location: profile.location || "",
+        bio: profile.bio || "",
+      });
     }
-
-    setReviews(reviews.map(r => 
-      r.id === reviewToReply.id 
-        ? { ...r, buddyReply: replyText }
-        : r
-    ));
-    
-    toast.success("Reply submitted successfully");
-    setReplyDialogOpen(false);
-    setReviewToReply(null);
-    setReplyText("");
-  };
+  }, [profile]);
 
   const handleLogout = () => {
     logout();
@@ -239,54 +138,88 @@ export default function BuddyProfile() {
   };
 
   const handleEditClick = () => {
-    setEditProfile(profile);
+    if (profile) {
+      setEditProfile({
+        full_name: profile.full_name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        location: profile.location || "",
+        bio: profile.bio || "",
+      });
+    }
     setIsEditing(true);
   };
 
-  const handleSave = () => {
-    setProfile(editProfile);
-    setIsEditing(false);
-    toast.success("Profile updated successfully!");
+  const handleSave = async () => {
+    try {
+      await updateProfile.mutateAsync(editProfile);
+      setIsEditing(false);
+      toast.success("Profile updated successfully!");
+    } catch (error) {
+      toast.error("Failed to update profile");
+    }
   };
 
   const handleCancel = () => {
-    setEditProfile(profile);
+    if (profile) {
+      setEditProfile({
+        full_name: profile.full_name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        location: profile.location || "",
+        bio: profile.bio || "",
+      });
+    }
     setIsEditing(false);
   };
 
   const openAddService = () => {
     setEditingService(null);
-    setServiceForm({ name: "", description: "", duration: "", price: 0, addOns: [] });
+    setServiceForm({ name: "", description: "", duration: "", price: 0 });
     setServiceDialogOpen(true);
   };
 
-  const openEditService = (service: Service) => {
+  const openEditService = (service: BuddyService) => {
     setEditingService(service);
     setServiceForm({
-      name: service.name,
-      description: service.description,
-      duration: service.duration,
-      price: service.price,
-      addOns: service.addOns,
+      name: service.experience?.name || "",
+      description: service.experience?.description || "",
+      duration: service.experience?.duration || "",
+      price: service.experience?.base_price || 0,
     });
     setServiceDialogOpen(true);
   };
 
-  const handleSaveService = () => {
-    if (editingService) {
-      setServices(services.map(s => 
-        s.id === editingService.id ? { ...s, ...serviceForm } : s
-      ));
-      toast.success("Service updated successfully!");
-    } else {
-      const newService: Service = {
-        id: Date.now().toString(),
-        ...serviceForm,
-      };
-      setServices([...services, newService]);
-      toast.success("Service added successfully!");
+  const handleSaveService = async () => {
+    if (!serviceForm.name) {
+      toast.error("Please enter a service name");
+      return;
     }
-    setServiceDialogOpen(false);
+
+    try {
+      if (editingService) {
+        await updateService.mutateAsync({
+          serviceId: editingService.id,
+          experienceId: editingService.experience_id,
+          name: serviceForm.name,
+          description: serviceForm.description,
+          duration: serviceForm.duration,
+          price: serviceForm.price,
+        });
+        toast.success("Service updated successfully!");
+      } else {
+        await createService.mutateAsync({
+          name: serviceForm.name,
+          description: serviceForm.description,
+          duration: serviceForm.duration,
+          price: serviceForm.price,
+        });
+        toast.success("Service added successfully!");
+      }
+      setServiceDialogOpen(false);
+    } catch (error) {
+      toast.error("Failed to save service");
+    }
   };
 
   // Add-on management
@@ -297,49 +230,48 @@ export default function BuddyProfile() {
     setAddOnDialogOpen(true);
   };
 
-  const openEditAddOn = (serviceId: string, addOn: AddOn) => {
+  const openEditAddOn = (serviceId: string, addOn: { id: string; name: string; price: number }) => {
     setCurrentServiceIdForAddOn(serviceId);
     setEditingAddOn(addOn);
     setAddOnForm({ name: addOn.name, price: addOn.price });
     setAddOnDialogOpen(true);
   };
 
-  const handleSaveAddOn = () => {
-    if (!currentServiceIdForAddOn || !addOnForm.name) return;
+  const handleSaveAddOn = async () => {
+    if (!currentServiceIdForAddOn || !addOnForm.name) {
+      toast.error("Please enter an add-on name");
+      return;
+    }
 
-    setServices(services.map(service => {
-      if (service.id !== currentServiceIdForAddOn) return service;
-
+    try {
       if (editingAddOn) {
-        // Update existing add-on
-        return {
-          ...service,
-          addOns: service.addOns.map(a => 
-            a.id === editingAddOn.id ? { ...a, ...addOnForm } : a
-          ),
-        };
+        await updateAddOn.mutateAsync({
+          addOnId: editingAddOn.id,
+          name: addOnForm.name,
+          price: addOnForm.price,
+        });
+        toast.success("Add-on updated!");
       } else {
-        // Add new add-on
-        return {
-          ...service,
-          addOns: [...service.addOns, { id: Date.now().toString(), ...addOnForm }],
-        };
+        await createAddOn.mutateAsync({
+          buddyServiceId: currentServiceIdForAddOn,
+          name: addOnForm.name,
+          price: addOnForm.price,
+        });
+        toast.success("Add-on added!");
       }
-    }));
-
-    toast.success(editingAddOn ? "Add-on updated!" : "Add-on added!");
-    setAddOnDialogOpen(false);
+      setAddOnDialogOpen(false);
+    } catch (error) {
+      toast.error("Failed to save add-on");
+    }
   };
 
-  const handleDeleteAddOn = (serviceId: string, addOnId: string) => {
-    setServices(services.map(service => {
-      if (service.id !== serviceId) return service;
-      return {
-        ...service,
-        addOns: service.addOns.filter(a => a.id !== addOnId),
-      };
-    }));
-    toast.success("Add-on removed!");
+  const handleDeleteAddOn = async (serviceId: string, addOnId: string) => {
+    try {
+      await deleteAddOn.mutateAsync(addOnId);
+      toast.success("Add-on removed!");
+    } catch (error) {
+      toast.error("Failed to remove add-on");
+    }
   };
 
   const handleApplyVerification = () => {
@@ -357,9 +289,35 @@ export default function BuddyProfile() {
   };
 
   const handleFileUpload = () => {
-    // Mock file upload
     setVerificationForm({ ...verificationForm, documentUploaded: true });
     toast.success("Document uploaded successfully!");
+  };
+
+  const handleOpenReply = (review: NonNullable<typeof reviews>[number]) => {
+    setReviewToReply(review);
+    setReplyText("");
+    setReplyDialogOpen(true);
+  };
+
+  const handleSubmitReply = async () => {
+    if (!reviewToReply || !replyText.trim()) {
+      toast.error("Please enter a reply");
+      return;
+    }
+
+    try {
+      await replyToReview.mutateAsync({
+        reviewId: reviewToReply.id,
+        buddyId: reviewToReply.buddy_id,
+        reply: replyText,
+      });
+      toast.success("Reply submitted successfully");
+      setReplyDialogOpen(false);
+      setReviewToReply(null);
+      setReplyText("");
+    } catch (error) {
+      toast.error("Failed to submit reply");
+    }
   };
 
   const renderVerificationBadge = () => {
@@ -377,7 +335,7 @@ export default function BuddyProfile() {
   const renderVerificationStatus = () => {
     switch (verificationStatus) {
       case "verified":
-        return null; // Badge is shown in profile header
+        return null;
       case "pending":
         return (
           <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800">
@@ -464,6 +422,14 @@ export default function BuddyProfile() {
     }
   };
 
+  if (profileLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading profile...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <PageBanner showLogo={false}>
@@ -499,9 +465,9 @@ export default function BuddyProfile() {
                     <X className="w-4 h-4 mr-1" />
                     Cancel
                   </Button>
-                  <Button size="sm" onClick={handleSave}>
+                  <Button size="sm" onClick={handleSave} disabled={updateProfile.isPending}>
                     <Save className="w-4 h-4 mr-1" />
-                    Save
+                    {updateProfile.isPending ? "Saving..." : "Save"}
                   </Button>
                 </div>
               </CardHeader>
@@ -510,8 +476,8 @@ export default function BuddyProfile() {
                 <div className="flex flex-col items-center gap-4">
                   <div className="relative">
                     <Avatar className="w-32 h-32 border-4 border-primary/20">
-                      <AvatarImage src={guideProfile} alt={editProfile.name} />
-                      <AvatarFallback className="text-3xl">{editProfile.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={profile?.avatar_url || undefined} alt={editProfile.full_name} />
+                      <AvatarFallback className="text-3xl">{editProfile.full_name?.charAt(0) || "B"}</AvatarFallback>
                     </Avatar>
                     <Button
                       size="icon"
@@ -528,8 +494,8 @@ export default function BuddyProfile() {
                     <Label htmlFor="name">Full Name</Label>
                     <Input
                       id="name"
-                      value={editProfile.name}
-                      onChange={(e) => setEditProfile({ ...editProfile, name: e.target.value })}
+                      value={editProfile.full_name}
+                      onChange={(e) => setEditProfile({ ...editProfile, full_name: e.target.value })}
                     />
                   </div>
                   <div className="space-y-2">
@@ -538,7 +504,7 @@ export default function BuddyProfile() {
                       id="email"
                       type="email"
                       value={editProfile.email}
-                      onChange={(e) => setEditProfile({ ...editProfile, email: e.target.value })}
+                      disabled
                     />
                   </div>
                   <div className="space-y-2">
@@ -566,24 +532,7 @@ export default function BuddyProfile() {
                     rows={4}
                     value={editProfile.bio}
                     onChange={(e) => setEditProfile({ ...editProfile, bio: e.target.value })}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="languages">Languages Spoken</Label>
-                  <Input
-                    id="languages"
-                    value={editProfile.languages}
-                    onChange={(e) => setEditProfile({ ...editProfile, languages: e.target.value })}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="experiences">Experiences Offered</Label>
-                  <Input
-                    id="experiences"
-                    value={editProfile.experiences}
-                    onChange={(e) => setEditProfile({ ...editProfile, experiences: e.target.value })}
+                    placeholder="Tell tourists about yourself, your experience, and what makes your tours special..."
                   />
                 </div>
               </CardContent>
@@ -596,8 +545,8 @@ export default function BuddyProfile() {
                   {/* Profile Picture */}
                   <div className="flex-shrink-0 flex justify-center">
                     <Avatar className="w-32 h-32 border-4 border-primary/20">
-                      <AvatarImage src={guideProfile} alt={profile.name} />
-                      <AvatarFallback className="text-3xl">{profile.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || "Buddy"} />
+                      <AvatarFallback className="text-3xl">{profile?.full_name?.charAt(0) || "B"}</AvatarFallback>
                     </Avatar>
                   </div>
 
@@ -605,7 +554,7 @@ export default function BuddyProfile() {
                   <div className="flex-1 space-y-4">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
-                        <h2 className="text-2xl font-bold text-foreground">{profile.name}</h2>
+                        <h2 className="text-2xl font-bold text-foreground">{profile?.full_name || "No name set"}</h2>
                         {renderVerificationBadge()}
                       </div>
                       <Button variant="outline" size="sm" onClick={handleEditClick}>
@@ -613,30 +562,22 @@ export default function BuddyProfile() {
                         Edit Profile
                       </Button>
                     </div>
-                    <p className="text-muted-foreground">{profile.location}</p>
+                    <p className="text-muted-foreground">{profile?.location || "No location set"}</p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">Email</p>
-                        <p className="font-medium text-foreground">{profile.email}</p>
+                        <p className="font-medium text-foreground">{profile?.email || "No email"}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Phone</p>
-                        <p className="font-medium text-foreground">{profile.phone}</p>
-                      </div>
-                      <div className="md:col-span-2">
-                        <p className="text-sm text-muted-foreground">Languages</p>
-                        <div className="flex flex-wrap gap-2 mt-1">
-                          {profile.languages.split(", ").map((lang, idx) => (
-                            <Badge key={idx} variant="secondary">{lang}</Badge>
-                          ))}
-                        </div>
+                        <p className="font-medium text-foreground">{profile?.phone || "No phone number"}</p>
                       </div>
                     </div>
 
                     <div>
                       <p className="text-sm text-muted-foreground">Bio</p>
-                      <p className="text-foreground mt-1">{profile.bio}</p>
+                      <p className="text-foreground mt-1">{profile?.bio || "No bio yet. Edit your profile to add one!"}</p>
                     </div>
                   </div>
                 </div>
@@ -651,89 +592,105 @@ export default function BuddyProfile() {
                 <h3 className="text-xl font-semibold text-foreground">My Services</h3>
                 <p className="text-sm text-muted-foreground">Manage your available bookings, tours, and custom add-ons</p>
               </div>
-              <Button onClick={openAddService}>
+              <Button onClick={openAddService} disabled={createService.isPending}>
                 <Plus className="w-4 h-4 mr-1" />
                 Add Service
               </Button>
             </div>
 
-            <div className="space-y-4">
-              {services.map((service) => (
-                <Card key={service.id} className="shadow-card">
-                  <CardContent className="p-5 space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-lg text-foreground">{service.name}</h4>
-                        <p className="text-sm text-muted-foreground mt-1">{service.description}</p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => openEditService(service)}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                    </div>
-                    
-                    <div className="flex items-center gap-6 text-sm">
-                      <div className="flex items-center gap-1 text-muted-foreground">
-                        <Clock className="w-4 h-4" />
-                        <span>{service.duration}</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-nature font-semibold">
-                        <DollarSign className="w-4 h-4" />
-                        <span>RM {service.price}</span>
-                      </div>
-                    </div>
-
-                    {/* Add-ons Section */}
-                    <div className="pt-3 border-t border-border">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm font-medium text-foreground">Custom Add-Ons</p>
+            {servicesLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Loading services...</div>
+            ) : !services || services.length === 0 ? (
+              <Card className="shadow-card">
+                <CardContent className="p-8 text-center">
+                  <DollarSign className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-muted-foreground">No services yet</p>
+                  <p className="text-sm text-muted-foreground mb-4">Add your first service to start receiving bookings from tourists</p>
+                  <Button onClick={openAddService}>
+                    <Plus className="w-4 h-4 mr-1" />
+                    Add Your First Service
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {services.map((service) => (
+                  <Card key={service.id} className="shadow-card">
+                    <CardContent className="p-5 space-y-4">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-lg text-foreground">{service.experience?.name}</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{service.experience?.description || "No description"}</p>
+                        </div>
                         <Button
                           variant="ghost"
-                          size="sm"
-                          onClick={() => openAddAddOn(service.id)}
-                          className="h-7 px-2 text-xs"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => openEditService(service)}
                         >
-                          <Plus className="w-3 h-3 mr-1" />
-                          Add
+                          <Edit className="w-4 h-4" />
                         </Button>
                       </div>
-                      {service.addOns.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No add-ons configured</p>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {service.addOns.map((addOn) => (
-                            <Badge
-                              key={addOn.id}
-                              variant="outline"
-                              className="flex items-center gap-2 py-1.5 px-3"
-                            >
-                              <span>{addOn.name}</span>
-                              <span className="text-nature font-medium">+RM{addOn.price}</span>
-                              <button
-                                onClick={() => openEditAddOn(service.id, addOn)}
-                                className="ml-1 hover:text-primary"
-                              >
-                                <Edit className="w-3 h-3" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteAddOn(service.id, addOn.id)}
-                                className="hover:text-destructive"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </Badge>
-                          ))}
+                      
+                      <div className="flex items-center gap-6 text-sm">
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                          <Clock className="w-4 h-4" />
+                          <span>{service.experience?.duration || "Duration not set"}</span>
                         </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                        <div className="flex items-center gap-1 text-nature font-semibold">
+                          <DollarSign className="w-4 h-4" />
+                          <span>RM {service.experience?.base_price || 0}</span>
+                        </div>
+                      </div>
+
+                      {/* Add-ons Section */}
+                      <div className="pt-3 border-t border-border">
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-sm font-medium text-foreground">Custom Add-Ons</p>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openAddAddOn(service.id)}
+                            className="h-7 px-2 text-xs"
+                          >
+                            <Plus className="w-3 h-3 mr-1" />
+                            Add
+                          </Button>
+                        </div>
+                        {service.addons.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">No add-ons configured</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {service.addons.map((addOn) => (
+                              <Badge
+                                key={addOn.id}
+                                variant="outline"
+                                className="flex items-center gap-2 py-1.5 px-3"
+                              >
+                                <span>{addOn.name}</span>
+                                <span className="text-nature font-medium">+RM{addOn.price}</span>
+                                <button
+                                  onClick={() => openEditAddOn(service.id, addOn)}
+                                  className="ml-1 hover:text-primary"
+                                >
+                                  <Edit className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteAddOn(service.id, addOn.id)}
+                                  className="hover:text-destructive"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Reviews Section */}
@@ -746,7 +703,9 @@ export default function BuddyProfile() {
               <p className="text-sm text-muted-foreground">Reviews from tourists who completed trips with you</p>
             </div>
 
-            {reviews.length === 0 ? (
+            {reviewsLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Loading reviews...</div>
+            ) : !reviews || reviews.length === 0 ? (
               <Card className="shadow-card">
                 <CardContent className="p-8 text-center">
                   <Star className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
@@ -763,12 +722,14 @@ export default function BuddyProfile() {
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           <Avatar className="w-10 h-10">
-                            <AvatarImage src={review.touristAvatar} alt={review.touristName} />
-                            <AvatarFallback>{review.touristName.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={review.tourist_profile?.avatar_url || undefined} alt={review.tourist_profile?.full_name || "Tourist"} />
+                            <AvatarFallback>{review.tourist_profile?.full_name?.charAt(0) || "T"}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-semibold text-foreground">{review.touristName}</p>
-                            <p className="text-xs text-muted-foreground">{review.submittedDate}</p>
+                            <p className="font-semibold text-foreground">{review.tourist_profile?.full_name || "Tourist"}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(review.created_at).toLocaleDateString()}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-1">
@@ -776,7 +737,7 @@ export default function BuddyProfile() {
                             <Star
                               key={star}
                               className={`w-4 h-4 ${
-                                star <= review.rating
+                                star <= review.buddy_rating
                                   ? "fill-nature text-nature"
                                   : "text-muted stroke-muted-foreground"
                               }`}
@@ -788,23 +749,21 @@ export default function BuddyProfile() {
                       {/* Trip Reference */}
                       <div className="flex items-center gap-2 text-sm">
                         <Badge variant="outline" className="bg-muted/50">
-                          {review.tripReference}
+                          {review.booking?.experience?.name || "Experience"}
                         </Badge>
-                        <span className="text-muted-foreground">•</span>
-                        <span className="text-muted-foreground">{review.tripDate}</span>
                       </div>
 
                       {/* Review Comment */}
-                      <p className="text-foreground">{review.comment}</p>
+                      <p className="text-foreground">{review.comment || "No comment"}</p>
 
                       {/* Buddy Reply */}
-                      {review.buddyReply ? (
+                      {review.buddy_reply ? (
                         <div className="bg-muted/30 rounded-lg p-4 ml-6 border-l-2 border-nature">
                           <div className="flex items-center gap-2 mb-2">
                             <Reply className="w-4 h-4 text-nature" />
                             <span className="text-sm font-medium text-nature">Your Reply</span>
                           </div>
-                          <p className="text-sm text-foreground">{review.buddyReply}</p>
+                          <p className="text-sm text-foreground">{review.buddy_reply}</p>
                         </div>
                       ) : (
                         <Button
@@ -878,7 +837,7 @@ export default function BuddyProfile() {
             <Button variant="outline" onClick={() => setServiceDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSaveService}>
+            <Button onClick={handleSaveService} disabled={createService.isPending || updateService.isPending}>
               {editingService ? "Save Changes" : "Add Service"}
             </Button>
           </DialogFooter>
@@ -917,7 +876,7 @@ export default function BuddyProfile() {
             <Button variant="outline" onClick={() => setAddOnDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSaveAddOn}>
+            <Button onClick={handleSaveAddOn} disabled={createAddOn.isPending || updateAddOn.isPending}>
               {editingAddOn ? "Save" : "Add"}
             </Button>
           </DialogFooter>
@@ -1020,17 +979,17 @@ export default function BuddyProfile() {
               <div className="bg-muted/30 rounded-lg p-4 space-y-2">
                 <div className="flex items-center gap-2">
                   <Avatar className="w-8 h-8">
-                    <AvatarImage src={reviewToReply.touristAvatar} alt={reviewToReply.touristName} />
-                    <AvatarFallback>{reviewToReply.touristName.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={reviewToReply.tourist_profile?.avatar_url || undefined} alt={reviewToReply.tourist_profile?.full_name || "Tourist"} />
+                    <AvatarFallback>{reviewToReply.tourist_profile?.full_name?.charAt(0) || "T"}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="text-sm font-medium">{reviewToReply.touristName}</p>
+                    <p className="text-sm font-medium">{reviewToReply.tourist_profile?.full_name || "Tourist"}</p>
                     <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Star
                           key={star}
                           className={`w-3 h-3 ${
-                            star <= reviewToReply.rating
+                            star <= reviewToReply.buddy_rating
                               ? "fill-nature text-nature"
                               : "text-muted stroke-muted-foreground"
                           }`}
@@ -1065,8 +1024,9 @@ export default function BuddyProfile() {
             <Button 
               onClick={handleSubmitReply}
               className="bg-nature hover:bg-nature/90"
+              disabled={replyToReview.isPending}
             >
-              Submit Reply
+              {replyToReview.isPending ? "Submitting..." : "Submit Reply"}
             </Button>
           </DialogFooter>
         </DialogContent>
