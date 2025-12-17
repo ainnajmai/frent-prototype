@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
+import { useProfile, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
 import { 
   useMyBuddyServices, 
   useCreateBuddyService, 
@@ -49,6 +49,8 @@ export default function BuddyProfile() {
   const { logout, user } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const updateProfile = useUpdateProfile();
+  const uploadAvatar = useUploadAvatar();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { data: services, isLoading: servicesLoading } = useMyBuddyServices();
   const { data: stats } = useBuddyStats();
   const createService = useCreateBuddyService();
@@ -171,6 +173,27 @@ export default function BuddyProfile() {
       });
     }
     setIsEditing(false);
+  };
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error("Please select an image file");
+      return;
+    }
+
+    try {
+      await uploadAvatar.mutateAsync(file);
+      toast.success("Avatar updated successfully!");
+    } catch (error) {
+      toast.error("Failed to upload avatar");
+    }
   };
 
   const openAddService = () => {
@@ -479,13 +502,25 @@ export default function BuddyProfile() {
                       <AvatarImage src={profile?.avatar_url || undefined} alt={editProfile.full_name} />
                       <AvatarFallback className="text-3xl">{editProfile.full_name?.charAt(0) || "B"}</AvatarFallback>
                     </Avatar>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                      accept="image/*"
+                      className="hidden"
+                    />
                     <Button
                       size="icon"
                       className="absolute bottom-0 right-0 rounded-full w-10 h-10"
+                      onClick={handleAvatarClick}
+                      disabled={uploadAvatar.isPending}
                     >
                       <Camera className="w-5 h-5" />
                     </Button>
                   </div>
+                  {uploadAvatar.isPending && (
+                    <p className="text-sm text-muted-foreground">Uploading...</p>
+                  )}
                 </div>
 
                 {/* Form Fields */}
