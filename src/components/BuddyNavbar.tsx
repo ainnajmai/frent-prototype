@@ -1,10 +1,11 @@
 import { NavLink } from "@/components/NavLink";
-import { LayoutDashboard, User, Calendar, MessageSquare, Lightbulb } from "lucide-react";
+import { LayoutDashboard, User, Calendar, MessageSquare, Lightbulb, CalendarDays } from "lucide-react";
 
 const navItems = [
   { title: "Dashboard", url: "/buddy-dashboard", icon: LayoutDashboard },
   { title: "Profile", url: "/buddy-profile", icon: User },
   { title: "Bookings", url: "/buddy-bookings", icon: Calendar },
+  { title: "Schedule", url: "/buddy-schedule", icon: CalendarDays },
   { title: "Messages", url: "/buddy-messages", icon: MessageSquare },
   { title: "Suggestions", url: "/buddy-suggestions", icon: Lightbulb },
 ];
