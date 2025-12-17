@@ -144,6 +144,8 @@ export function useCreateBuddyService() {
       description: string;
       duration: string;
       price: number;
+      location?: string;
+      tags?: string[];
     }) => {
       if (!user?.id) throw new Error("Not authenticated");
 
@@ -172,6 +174,8 @@ export function useCreateBuddyService() {
           description: data.description,
           duration: data.duration,
           base_price: data.price,
+          location: data.location || null,
+          tags: data.tags || [],
         })
         .select()
         .single();
@@ -208,6 +212,8 @@ export function useUpdateBuddyService() {
       price: number;
       image_url?: string;
       time_slots?: TimeSlot[];
+      location?: string;
+      tags?: string[];
     }) => {
       // Update experience
       const { error: expError } = await supabase
@@ -218,6 +224,8 @@ export function useUpdateBuddyService() {
           duration: data.duration,
           base_price: data.price,
           image_url: data.image_url,
+          location: data.location || null,
+          tags: data.tags || [],
         })
         .eq("id", data.experienceId);
 
