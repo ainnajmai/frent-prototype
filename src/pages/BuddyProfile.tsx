@@ -14,11 +14,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { 
   Camera, Edit, Save, X, Plus, Clock, DollarSign, 
   BadgeCheck, ShieldCheck, AlertCircle, CheckCircle2, 
-  XCircle, Clock3, Upload, FileText 
+  XCircle, Clock3, Upload, FileText, Trash2 
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import guideProfile from "@/assets/guide-profile.jpg";
+
+interface AddOn {
+  id: string;
+  name: string;
+  price: number;
+}
 
 interface Service {
   id: string;
@@ -26,6 +32,7 @@ interface Service {
   description: string;
   duration: string;
   price: number;
+  addOns: AddOn[];
 }
 
 type VerificationStatus = "not_applied" | "pending" | "verified" | "rejected";
@@ -93,6 +100,11 @@ export default function BuddyProfile() {
       description: "Discover the best photography locations in Sabah with professional guidance",
       duration: "4-8 hours",
       price: 250,
+      addOns: [
+        { id: "1a", name: "Camera Rental", price: 50 },
+        { id: "1b", name: "Car Pickup", price: 80 },
+        { id: "1c", name: "Traditional Clothes", price: 60 },
+      ],
     },
     {
       id: "2",
@@ -100,6 +112,10 @@ export default function BuddyProfile() {
       description: "Explore authentic Sabahan cuisine and hidden food gems",
       duration: "3-4 hours",
       price: 150,
+      addOns: [
+        { id: "2a", name: "Car Pickup", price: 80 },
+        { id: "2b", name: "Extra Food Stops", price: 40 },
+      ],
     },
     {
       id: "3",
@@ -107,6 +123,11 @@ export default function BuddyProfile() {
       description: "Visit the beautiful islands of Tunku Abdul Rahman Park",
       duration: "6-8 hours",
       price: 350,
+      addOns: [
+        { id: "3a", name: "Underwater Camera", price: 50 },
+        { id: "3b", name: "Car Pickup", price: 80 },
+        { id: "3c", name: "Snorkeling Gear", price: 30 },
+      ],
     },
   ]);
 
@@ -117,7 +138,14 @@ export default function BuddyProfile() {
     description: "",
     duration: "",
     price: 0,
+    addOns: [],
   });
+
+  // Add-on dialog state
+  const [addOnDialogOpen, setAddOnDialogOpen] = useState(false);
+  const [editingAddOn, setEditingAddOn] = useState<AddOn | null>(null);
+  const [addOnForm, setAddOnForm] = useState({ name: "", price: 0 });
+  const [currentServiceIdForAddOn, setCurrentServiceIdForAddOn] = useState<string | null>(null);
 
   const handleLogout = () => {
     logout();
@@ -142,7 +170,7 @@ export default function BuddyProfile() {
 
   const openAddService = () => {
     setEditingService(null);
-    setServiceForm({ name: "", description: "", duration: "", price: 0 });
+    setServiceForm({ name: "", description: "", duration: "", price: 0, addOns: [] });
     setServiceDialogOpen(true);
   };
 
@@ -153,6 +181,7 @@ export default function BuddyProfile() {
       description: service.description,
       duration: service.duration,
       price: service.price,
+      addOns: service.addOns,
     });
     setServiceDialogOpen(true);
   };
@@ -172,6 +201,59 @@ export default function BuddyProfile() {
       toast.success("Service added successfully!");
     }
     setServiceDialogOpen(false);
+  };
+
+  // Add-on management
+  const openAddAddOn = (serviceId: string) => {
+    setCurrentServiceIdForAddOn(serviceId);
+    setEditingAddOn(null);
+    setAddOnForm({ name: "", price: 0 });
+    setAddOnDialogOpen(true);
+  };
+
+  const openEditAddOn = (serviceId: string, addOn: AddOn) => {
+    setCurrentServiceIdForAddOn(serviceId);
+    setEditingAddOn(addOn);
+    setAddOnForm({ name: addOn.name, price: addOn.price });
+    setAddOnDialogOpen(true);
+  };
+
+  const handleSaveAddOn = () => {
+    if (!currentServiceIdForAddOn || !addOnForm.name) return;
+
+    setServices(services.map(service => {
+      if (service.id !== currentServiceIdForAddOn) return service;
+
+      if (editingAddOn) {
+        // Update existing add-on
+        return {
+          ...service,
+          addOns: service.addOns.map(a => 
+            a.id === editingAddOn.id ? { ...a, ...addOnForm } : a
+          ),
+        };
+      } else {
+        // Add new add-on
+        return {
+          ...service,
+          addOns: [...service.addOns, { id: Date.now().toString(), ...addOnForm }],
+        };
+      }
+    }));
+
+    toast.success(editingAddOn ? "Add-on updated!" : "Add-on added!");
+    setAddOnDialogOpen(false);
+  };
+
+  const handleDeleteAddOn = (serviceId: string, addOnId: string) => {
+    setServices(services.map(service => {
+      if (service.id !== serviceId) return service;
+      return {
+        ...service,
+        addOns: service.addOns.filter(a => a.id !== addOnId),
+      };
+    }));
+    toast.success("Add-on removed!");
   };
 
   const handleApplyVerification = () => {
@@ -481,7 +563,7 @@ export default function BuddyProfile() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-semibold text-foreground">My Services</h3>
-                <p className="text-sm text-muted-foreground">Manage your available bookings and tours</p>
+                <p className="text-sm text-muted-foreground">Manage your available bookings, tours, and custom add-ons</p>
               </div>
               <Button onClick={openAddService}>
                 <Plus className="w-4 h-4 mr-1" />
@@ -489,12 +571,15 @@ export default function BuddyProfile() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="space-y-4">
               {services.map((service) => (
                 <Card key={service.id} className="shadow-card">
-                  <CardContent className="p-4 space-y-3">
+                  <CardContent className="p-5 space-y-4">
                     <div className="flex items-start justify-between">
-                      <h4 className="font-semibold text-foreground">{service.name}</h4>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-lg text-foreground">{service.name}</h4>
+                        <p className="text-sm text-muted-foreground mt-1">{service.description}</p>
+                      </div>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -504,9 +589,9 @@ export default function BuddyProfile() {
                         <Edit className="w-4 h-4" />
                       </Button>
                     </div>
-                    <p className="text-sm text-muted-foreground">{service.description}</p>
-                    <div className="flex items-center justify-between pt-2 border-t border-border">
-                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    
+                    <div className="flex items-center gap-6 text-sm">
+                      <div className="flex items-center gap-1 text-muted-foreground">
                         <Clock className="w-4 h-4" />
                         <span>{service.duration}</span>
                       </div>
@@ -514,6 +599,50 @@ export default function BuddyProfile() {
                         <DollarSign className="w-4 h-4" />
                         <span>RM {service.price}</span>
                       </div>
+                    </div>
+
+                    {/* Add-ons Section */}
+                    <div className="pt-3 border-t border-border">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-sm font-medium text-foreground">Custom Add-Ons</p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openAddAddOn(service.id)}
+                          className="h-7 px-2 text-xs"
+                        >
+                          <Plus className="w-3 h-3 mr-1" />
+                          Add
+                        </Button>
+                      </div>
+                      {service.addOns.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No add-ons configured</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {service.addOns.map((addOn) => (
+                            <Badge
+                              key={addOn.id}
+                              variant="outline"
+                              className="flex items-center gap-2 py-1.5 px-3"
+                            >
+                              <span>{addOn.name}</span>
+                              <span className="text-nature font-medium">+RM{addOn.price}</span>
+                              <button
+                                onClick={() => openEditAddOn(service.id, addOn)}
+                                className="ml-1 hover:text-primary"
+                              >
+                                <Edit className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteAddOn(service.id, addOn.id)}
+                                className="hover:text-destructive"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -577,6 +706,45 @@ export default function BuddyProfile() {
             </Button>
             <Button onClick={handleSaveService}>
               {editingService ? "Save Changes" : "Add Service"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add-On Dialog */}
+      <Dialog open={addOnDialogOpen} onOpenChange={setAddOnDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {editingAddOn ? "Edit Add-On" : "Add New Add-On"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="addOnName">Add-On Name</Label>
+              <Input
+                id="addOnName"
+                value={addOnForm.name}
+                onChange={(e) => setAddOnForm({ ...addOnForm, name: e.target.value })}
+                placeholder="e.g., Camera, Car, Pickup service"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="addOnPrice">Price (RM)</Label>
+              <Input
+                id="addOnPrice"
+                type="number"
+                value={addOnForm.price}
+                onChange={(e) => setAddOnForm({ ...addOnForm, price: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddOnDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveAddOn}>
+              {editingAddOn ? "Save" : "Add"}
             </Button>
           </DialogFooter>
         </DialogContent>
