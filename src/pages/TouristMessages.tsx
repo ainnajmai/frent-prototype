@@ -100,20 +100,34 @@ const TouristMessages = () => {
   // Check if messaging is allowed
   const messagingAllowed = canSendMessage(selectedBooking);
 
-  // Group messages by booking for display
-  const messagesByBooking = useMemo(() => {
-    const grouped = new Map<string, typeof messages>();
+  // Group messages by booking for display - include all bookings even without messages
+  const bookingsWithMessages = useMemo(() => {
+    const messageMap = new Map<string, typeof messages>();
     
-    for (const msg of messages) {
-      const bookingId = (msg as any).booking_id || 'general';
-      if (!grouped.has(bookingId)) {
-        grouped.set(bookingId, []);
-      }
-      grouped.get(bookingId)!.push(msg);
+    // Initialize with all bookings
+    for (const booking of userBookings) {
+      messageMap.set(booking.id, []);
     }
     
-    return grouped;
-  }, [messages]);
+    // Add messages to their respective bookings
+    for (const msg of messages) {
+      const bookingId = (msg as any).booking_id || 'general';
+      if (!messageMap.has(bookingId)) {
+        messageMap.set(bookingId, []);
+      }
+      messageMap.get(bookingId)!.push(msg);
+    }
+    
+    // Sort bookings by date (most recent first)
+    const sortedBookings = [...userBookings].sort((a, b) => 
+      new Date(b.booking_date).getTime() - new Date(a.booking_date).getTime()
+    );
+    
+    return sortedBookings.map(booking => ({
+      booking,
+      messages: messageMap.get(booking.id) || []
+    }));
+  }, [messages, userBookings]);
 
   // Check URL param for direct user chat
   useEffect(() => {
@@ -364,32 +378,43 @@ const TouristMessages = () => {
 
                   {/* Messages - Grouped by Trip */}
                   <ScrollArea className="flex-1 p-4">
-                    <div className="space-y-4">
-                      {messages.length === 0 ? (
+                    <div className="space-y-2">
+                      {bookingsWithMessages.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
                           <p>No messages yet. Start the conversation!</p>
                         </div>
                       ) : (
                         <>
-                          {Array.from(messagesByBooking.entries()).map(([bookingId, msgs], index) => {
-                            const booking = getBookingForMessage(bookingId === 'general' ? null : bookingId);
-                            return (
-                              <div key={bookingId}>
-                                {/* Trip separator */}
-                                {booking && (
-                                  <div className="flex items-center gap-2 my-4">
-                                    <Separator className="flex-1" />
-                                    <div className="px-3 py-1.5 bg-muted rounded-full text-xs text-muted-foreground flex items-center gap-2">
-                                      <span className="font-medium">{booking.experience_name}</span>
-                                      <span>•</span>
-                                      <span>{format(new Date(booking.booking_date), "MMM d, yyyy")}</span>
-                                    </div>
-                                    <Separator className="flex-1" />
-                                  </div>
-                                )}
-                                
-                                {/* Messages for this trip */}
-                                {msgs.map((message) => (
+                          {bookingsWithMessages.map(({ booking, messages: msgs }) => (
+                            <div key={booking.id}>
+                              {/* Trip separator - always shown */}
+                              <div className="flex items-center gap-2 my-4">
+                                <Separator className="flex-1" />
+                                <div className="px-4 py-2 bg-muted rounded-lg text-xs text-muted-foreground flex items-center gap-2 flex-shrink-0">
+                                  <span className="font-semibold text-foreground">{booking.experience_name}</span>
+                                  <span>•</span>
+                                  <Calendar className="w-3 h-3" />
+                                  <span>{format(new Date(booking.booking_date), "MMM d, yyyy")}</span>
+                                  <span>•</span>
+                                  <Clock className="w-3 h-3" />
+                                  <span>{formatTimeDisplay(booking.start_time)}</span>
+                                  <Badge 
+                                    variant="secondary"
+                                    className={`text-xs py-0 ml-1 ${getStatusColor(booking.status)}`}
+                                  >
+                                    {booking.status}
+                                  </Badge>
+                                </div>
+                                <Separator className="flex-1" />
+                              </div>
+                              
+                              {/* Messages for this trip */}
+                              {msgs.length === 0 ? (
+                                <div className="text-center py-4 text-muted-foreground text-sm">
+                                  No messages for this trip yet
+                                </div>
+                              ) : (
+                                msgs.map((message) => (
                                   <div
                                     key={message.id}
                                     className={`flex ${message.sender_id === user?.id ? "justify-end" : "justify-start"} mb-3`}
@@ -411,10 +436,10 @@ const TouristMessages = () => {
                                       </p>
                                     </div>
                                   </div>
-                                ))}
-                              </div>
-                            );
-                          })}
+                                ))
+                              )}
+                            </div>
+                          ))}
                         </>
                       )}
                       <div ref={messagesEndRef} />
