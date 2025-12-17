@@ -8,16 +8,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { ChevronLeft, ChevronRight, Clock, MapPin, Calendar as CalendarIcon, CheckCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ChevronLeft, ChevronRight, Clock, Calendar as CalendarIcon, CheckCircle, XCircle, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddySchedule, ScheduledBooking } from "@/hooks/useBuddySchedule";
+import { useMyBlockedDates, useAddBlockedDate, useRemoveBlockedDate } from "@/hooks/useBuddyBlockedDates";
+import { toast } from "sonner";
 
 export default function BuddySchedule() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const { data: bookings, isLoading } = useBuddySchedule();
+  const { data: blockedDates = [], isLoading: loadingBlocked } = useMyBlockedDates();
+  const addBlockedDate = useAddBlockedDate();
+  const removeBlockedDate = useRemoveBlockedDate();
+  
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [blockDialogOpen, setBlockDialogOpen] = useState(false);
+  const [blockReason, setBlockReason] = useState("");
 
   const handleLogout = () => {
     logout();
@@ -38,7 +49,43 @@ export default function BuddySchedule() {
     return bookings?.filter((booking) => isSameDay(booking.date, date)) || [];
   };
 
+  const isDateBlocked = (date: Date) => {
+    const dateStr = format(date, "yyyy-MM-dd");
+    return blockedDates.some(bd => bd.blocked_date === dateStr);
+  };
+
+  const getBlockedDateInfo = (date: Date) => {
+    const dateStr = format(date, "yyyy-MM-dd");
+    return blockedDates.find(bd => bd.blocked_date === dateStr);
+  };
+
   const selectedDateBookings = selectedDate ? getBookingsForDate(selectedDate) : [];
+  const selectedDateBlocked = selectedDate ? getBlockedDateInfo(selectedDate) : null;
+
+  const handleBlockDate = async () => {
+    if (!selectedDate) return;
+    
+    try {
+      await addBlockedDate.mutateAsync({
+        date: format(selectedDate, "yyyy-MM-dd"),
+        reason: blockReason || undefined,
+      });
+      toast.success("Date blocked successfully");
+      setBlockDialogOpen(false);
+      setBlockReason("");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to block date");
+    }
+  };
+
+  const handleUnblockDate = async (id: string) => {
+    try {
+      await removeBlockedDate.mutateAsync(id);
+      toast.success("Date unblocked successfully");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to unblock date");
+    }
+  };
 
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -108,7 +155,7 @@ export default function BuddySchedule() {
       <BuddyNavbar />
 
       <div className="container mx-auto px-6 py-8">
-        {isLoading ? (
+        {isLoading || loadingBlocked ? (
           <div className="text-center py-10 text-muted-foreground">Loading schedule...</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -160,13 +207,16 @@ export default function BuddySchedule() {
                     const dayBookings = getBookingsForDate(day);
                     const isSelected = selectedDate && isSameDay(day, selectedDate);
                     const hasEvents = dayBookings.length > 0;
+                    const isBlocked = isDateBlocked(day);
 
                     return (
                       <button
                         key={day.toISOString()}
                         onClick={() => setSelectedDate(day)}
                         className={`h-20 p-1 rounded-lg border transition-all text-left ${
-                          isSelected
+                          isBlocked
+                            ? "border-destructive/30 bg-destructive/5"
+                            : isSelected
                             ? "border-primary bg-primary/5"
                             : hasEvents
                             ? "border-nature/30 bg-nature/5 hover:border-nature"
@@ -180,7 +230,12 @@ export default function BuddySchedule() {
                         }`}>
                           {format(day, "d")}
                         </div>
-                        {hasEvents && (
+                        {isBlocked && (
+                          <div className="text-xs px-1 py-0.5 rounded bg-destructive/20 text-destructive truncate">
+                            Blocked
+                          </div>
+                        )}
+                        {hasEvents && !isBlocked && (
                           <div className="space-y-0.5">
                             {dayBookings.slice(0, 2).map((booking) => (
                               <div
@@ -208,18 +263,96 @@ export default function BuddySchedule() {
             <div className="space-y-4">
               <Card className="shadow-card">
                 <CardHeader>
-                  <CardTitle className="text-lg font-heading flex items-center gap-2">
-                    <CalendarIcon className="w-5 h-5" />
-                    {selectedDate
-                      ? format(selectedDate, "EEEE, MMMM d")
-                      : "Select a date"}
+                  <CardTitle className="text-lg font-heading flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <CalendarIcon className="w-5 h-5" />
+                      {selectedDate
+                        ? format(selectedDate, "EEEE, MMMM d")
+                        : "Select a date"}
+                    </span>
+                    {selectedDate && !selectedDateBlocked && (
+                      <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                            <XCircle className="w-4 h-4 mr-1" />
+                            Block
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Block This Date</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <p className="text-sm text-muted-foreground">
+                              Blocking {selectedDate ? format(selectedDate, "MMMM d, yyyy") : ""} will prevent tourists from booking your services on this day.
+                            </p>
+                            <div className="space-y-2">
+                              <label className="text-sm font-medium">Reason (optional)</label>
+                              <Input
+                                placeholder="e.g., Personal day, Holiday, etc."
+                                value={blockReason}
+                                onChange={(e) => setBlockReason(e.target.value)}
+                              />
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button variant="outline" onClick={() => setBlockDialogOpen(false)}>
+                              Cancel
+                            </Button>
+                            <Button 
+                              variant="destructive" 
+                              onClick={handleBlockDate}
+                              disabled={addBlockedDate.isPending}
+                            >
+                              Block Date
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {!selectedDate ? (
                     <p className="text-sm text-muted-foreground">
-                      Click on a date to view bookings
+                      Click on a date to view bookings or block it
                     </p>
+                  ) : selectedDateBlocked ? (
+                    <div className="space-y-3">
+                      <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium text-destructive">Date Blocked</p>
+                            {selectedDateBlocked.reason && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                Reason: {selectedDateBlocked.reason}
+                              </p>
+                            )}
+                          </div>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Unblock this date?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will allow tourists to book your services on this day again.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleUnblockDate(selectedDateBlocked.id)}>
+                                  Unblock
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    </div>
                   ) : selectedDateBookings.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       No bookings on this date
@@ -272,6 +405,53 @@ export default function BuddySchedule() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Blocked Dates Summary */}
+              <Card className="shadow-card">
+                <CardHeader>
+                  <CardTitle className="text-lg font-heading">
+                    Blocked Dates
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {blockedDates.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No blocked dates. Click on a calendar date to block it.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {blockedDates.slice(0, 5).map((bd) => (
+                        <div
+                          key={bd.id}
+                          className="flex items-center justify-between p-2 rounded-lg bg-muted/50"
+                        >
+                          <div>
+                            <p className="text-sm font-medium">
+                              {format(new Date(bd.blocked_date), "MMM d, yyyy")}
+                            </p>
+                            {bd.reason && (
+                              <p className="text-xs text-muted-foreground">{bd.reason}</p>
+                            )}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            onClick={() => handleUnblockDate(bd.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      {blockedDates.length > 5 && (
+                        <p className="text-xs text-muted-foreground text-center">
+                          +{blockedDates.length - 5} more blocked dates
+                        </p>
+                      )}
                     </div>
                   )}
                 </CardContent>
