@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { PageBanner } from "@/components/PageBanner";
@@ -16,12 +16,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { LogOut, Star, Calendar as CalendarIcon, MapPin, Clock, X, Bell, Edit, CalendarDays } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { useTouristBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
+import { useTouristBookings, useUpdateBookingStatus, useUpdateBooking } from "@/hooks/useBookings";
 import { useCreateReview } from "@/hooks/useReviews";
+import { useBuddyServices } from "@/hooks/useBuddyServices";
 
 const startTimeSlots = [
   "6:00 AM", "7:00 AM", "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM",
@@ -38,13 +40,16 @@ const MyBooking = () => {
   const { user, logout } = useAuth();
   const { data: bookings = [], isLoading, refetch } = useTouristBookings();
   const updateBookingStatus = useUpdateBookingStatus();
+  const updateBooking = useUpdateBooking();
   const createReview = useCreateReview();
 
-  const [notifications, setNotifications] = useState<string[]>([]);
+  // Edit booking states
   const [editingBooking, setEditingBooking] = useState<any | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editDate, setEditDate] = useState<Date | undefined>();
   const [editStartTime, setEditStartTime] = useState("");
   const [editEndTime, setEditEndTime] = useState("");
+  const [editSelectedAddons, setEditSelectedAddons] = useState<string[]>([]);
 
   // Cancel confirmation states
   const [cancelPendingDialog, setCancelPendingDialog] = useState(false);
@@ -103,6 +108,42 @@ const MyBooking = () => {
     setTimeout(() => navigate("/payment?type=cancellation"), 500);
   };
 
+  const openEditDialog = (booking: any) => {
+    setEditingBooking(booking);
+    setEditDate(new Date(booking.booking_date));
+    setEditStartTime(booking.start_time);
+    setEditEndTime(booking.end_time);
+    setEditSelectedAddons(booking.selected_addons || []);
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingBooking || !editDate || !editStartTime || !editEndTime) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    try {
+      await updateBooking.mutateAsync({
+        bookingId: editingBooking.id,
+        booking_date: format(editDate, "yyyy-MM-dd"),
+        start_time: editStartTime,
+        end_time: editEndTime,
+        selected_addons: editSelectedAddons,
+      });
+      toast.success("Booking updated successfully!");
+      setEditDialogOpen(false);
+      setEditingBooking(null);
+      refetch();
+    } catch (error) {
+      toast.error("Failed to update booking");
+    }
+  };
+
+  const handleMessageBuddy = (booking: any) => {
+    navigate("/messages");
+  };
+
   const openRatingDialog = (booking: any) => {
     setBookingToRate(booking);
     setTripRating(0);
@@ -153,9 +194,9 @@ const MyBooking = () => {
     }
   };
 
-  const BookingCard = ({ booking, showActions = false, showRating = false, showCancelOngoing = false }: { booking: any; showActions?: boolean; showRating?: boolean; showCancelOngoing?: boolean }) => {
+  const BookingCard = ({ booking, showActions = false, showRating = false, showCancelOngoing = false, showMessage = false }: { booking: any; showActions?: boolean; showRating?: boolean; showCancelOngoing?: boolean; showMessage?: boolean }) => {
     const experienceName = booking.experiences?.name || "Experience";
-    const buddyName = booking.buddy_profiles?.profiles?.full_name || "Buddy";
+    const buddyName = booking.buddy_profiles?.profiles?.full_name || "Unknown Buddy";
     const buddyAvatar = booking.buddy_profiles?.profiles?.avatar_url;
     const hasReview = booking.reviews && booking.reviews.length > 0;
 
@@ -224,7 +265,15 @@ const MyBooking = () => {
                   </div>
 
                   {showActions && (
-                    <div className="flex gap-3 mt-4">
+                    <div className="flex flex-wrap gap-3 mt-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEditDialog(booking)}
+                      >
+                        <Edit className="w-4 h-4 mr-2" />
+                        Edit Booking
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
@@ -232,13 +281,23 @@ const MyBooking = () => {
                         onClick={() => openCancelPendingDialog(booking)}
                       >
                         <X className="w-4 h-4 mr-2" />
-                        Cancel Booking
+                        Cancel
                       </Button>
                     </div>
                   )}
 
                   {showCancelOngoing && (
-                    <div className="flex gap-3 mt-4">
+                    <div className="flex flex-wrap gap-3 mt-4">
+                      {showMessage && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleMessageBuddy(booking)}
+                          className="bg-primary hover:bg-primary/90"
+                        >
+                          <MessageSquare className="w-4 h-4 mr-2" />
+                          Message Buddy
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -357,7 +416,7 @@ const MyBooking = () => {
             <TabsContent value="ongoing" className="space-y-4">
               {ongoing.length > 0 ? (
                 ongoing.map((booking: any) => (
-                  <BookingCard key={booking.id} booking={booking} showCancelOngoing />
+                  <BookingCard key={booking.id} booking={booking} showCancelOngoing showMessage />
                 ))
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
@@ -508,6 +567,64 @@ const MyBooking = () => {
             </Button>
             <Button onClick={handleSubmitRating} className="bg-nature hover:bg-nature/90">
               Submit Review
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Booking Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Booking</DialogTitle>
+            <DialogDescription>Update your booking details</DialogDescription>
+          </DialogHeader>
+          
+          {editingBooking && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !editDate && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {editDate ? format(editDate, "PPP") : "Pick a date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={editDate} onSelect={setEditDate} disabled={(date) => date < new Date()} initialFocus className="p-3 pointer-events-auto" />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Start Time</Label>
+                  <Select value={editStartTime} onValueChange={setEditStartTime}>
+                    <SelectTrigger><SelectValue placeholder="Start" /></SelectTrigger>
+                    <SelectContent>
+                      {startTimeSlots.map((time) => (<SelectItem key={time} value={time}>{time}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>End Time</Label>
+                  <Select value={editEndTime} onValueChange={setEditEndTime}>
+                    <SelectTrigger><SelectValue placeholder="End" /></SelectTrigger>
+                    <SelectContent>
+                      {endTimeSlots.map((time) => (<SelectItem key={time} value={time}>{time}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSaveEdit} disabled={updateBooking.isPending}>
+              <Save className="w-4 h-4 mr-2" />
+              {updateBooking.isPending ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>

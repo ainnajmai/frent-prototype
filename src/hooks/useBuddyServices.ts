@@ -2,6 +2,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
+export interface TimeSlot {
+  start: string;
+  end: string;
+}
+
 export interface BuddyAddOn {
   id: string;
   name: string;
@@ -16,12 +21,14 @@ export interface BuddyService {
   experience_id: string;
   is_available: boolean | null;
   price_modifier: number | null;
+  time_slots: TimeSlot[];
   experience?: {
     id: string;
     name: string;
     description: string | null;
     duration: string | null;
     base_price: number;
+    image_url: string | null;
   };
   addons: BuddyAddOn[];
 }
@@ -61,6 +68,7 @@ export function useBuddyServices(buddyProfileId?: string) {
       // Combine data
       return services.map((service) => ({
         ...service,
+        time_slots: (service.time_slots as unknown as TimeSlot[]) || [],
         experience: experiences?.find((e) => e.id === service.experience_id),
         addons: addons?.filter((a) => a.buddy_service_id === service.id) || [],
       })) as BuddyService[];
@@ -117,6 +125,7 @@ export function useMyBuddyServices() {
       // Combine data
       return services.map((service) => ({
         ...service,
+        time_slots: (service.time_slots as unknown as TimeSlot[]) || [],
         experience: experiences?.find((e) => e.id === service.experience_id),
         addons: addons?.filter((a) => a.buddy_service_id === service.id) || [],
       })) as BuddyService[];
@@ -197,19 +206,70 @@ export function useUpdateBuddyService() {
       description: string;
       duration: string;
       price: number;
+      image_url?: string;
+      time_slots?: TimeSlot[];
     }) => {
       // Update experience
-      const { error } = await supabase
+      const { error: expError } = await supabase
         .from("experiences")
         .update({
           name: data.name,
           description: data.description,
           duration: data.duration,
           base_price: data.price,
+          image_url: data.image_url,
         })
         .eq("id", data.experienceId);
 
-      if (error) throw error;
+      if (expError) throw expError;
+
+      // Update time slots on buddy_service
+      if (data.time_slots !== undefined) {
+        const { error: serviceError } = await supabase
+          .from("buddy_services")
+          .update({ time_slots: JSON.parse(JSON.stringify(data.time_slots)) })
+          .eq("id", data.serviceId);
+
+        if (serviceError) throw serviceError;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-buddy-services"] });
+      queryClient.invalidateQueries({ queryKey: ["available-services"] });
+    },
+  });
+}
+
+export function useUploadServiceImage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ file, experienceId }: { file: File; experienceId: string }) => {
+      if (!user?.id) throw new Error("Not authenticated");
+
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${user.id}/${experienceId}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("service-images")
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from("service-images")
+        .getPublicUrl(fileName);
+
+      // Update experience with image URL
+      const { error: updateError } = await supabase
+        .from("experiences")
+        .update({ image_url: urlData.publicUrl })
+        .eq("id", experienceId);
+
+      if (updateError) throw updateError;
+
+      return urlData.publicUrl;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-buddy-services"] });

@@ -218,3 +218,47 @@ export const useUpdateBookingStatus = () => {
     },
   });
 };
+
+export const useUpdateBooking = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      bookingId,
+      booking_date,
+      start_time,
+      end_time,
+      selected_addons,
+      total_price,
+    }: {
+      bookingId: string;
+      booking_date?: string;
+      start_time?: string;
+      end_time?: string;
+      selected_addons?: string[];
+      total_price?: number;
+    }) => {
+      const updateData: Record<string, unknown> = {};
+      if (booking_date) updateData.booking_date = booking_date;
+      if (start_time) updateData.start_time = start_time;
+      if (end_time) updateData.end_time = end_time;
+      if (selected_addons) updateData.selected_addons = selected_addons;
+      if (total_price) updateData.total_price = total_price;
+
+      const { data, error } = await supabase
+        .from("bookings")
+        .update(updateData)
+        .eq("id", bookingId)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tourist-bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["buddy-bookings"] });
+    },
+  });
+};

@@ -138,35 +138,47 @@ export default function ViewBuddyProfile() {
               ) : services && services.length > 0 ? (
                 <div className="grid gap-4">
                   {services.map((service) => (
-                    <Card key={service.id} className="border-border">
+                    <Card key={service.id} className="border-border hover:border-primary/50 transition-colors">
                       <CardContent className="p-4">
-                        <div className="flex justify-between items-start">
+                        <div className="flex gap-4">
+                          {service.experience?.image_url && (
+                            <div className="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0">
+                              <img src={service.experience.image_url} alt={service.experience?.name} className="w-full h-full object-cover" />
+                            </div>
+                          )}
                           <div className="flex-1">
-                            <h4 className="font-semibold text-foreground">{service.experience?.name}</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{service.experience?.description}</p>
-                            {service.experience?.duration && (
-                              <div className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
-                                <Clock className="w-4 h-4" />
-                                <span>{service.experience.duration}</span>
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <h4 className="font-semibold text-foreground">{service.experience?.name}</h4>
+                                <p className="text-sm text-muted-foreground mt-1">{service.experience?.description}</p>
+                                {service.experience?.duration && (
+                                  <div className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
+                                    <Clock className="w-4 h-4" />
+                                    <span>{service.experience.duration}</span>
+                                  </div>
+                                )}
+                                {service.addons && service.addons.length > 0 && (
+                                  <div className="mt-3">
+                                    <p className="text-xs font-medium text-muted-foreground mb-2">Available Add-ons:</p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {service.addons.map((addon) => (
+                                        <Badge key={addon.id} variant="secondary" className="text-xs">
+                                          {addon.name} (+RM{addon.price})
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                            {service.addons && service.addons.length > 0 && (
-                              <div className="mt-3">
-                                <p className="text-xs font-medium text-muted-foreground mb-2">Available Add-ons:</p>
-                                <div className="flex flex-wrap gap-2">
-                                  {service.addons.map((addon) => (
-                                    <Badge key={addon.id} variant="secondary" className="text-xs">
-                                      {addon.name} (+RM{addon.price})
-                                    </Badge>
-                                  ))}
+                              <div className="text-right space-y-2">
+                                <div className="flex items-center gap-1 text-lg font-bold text-primary">
+                                  <DollarSign className="w-4 h-4" />
+                                  <span>RM{service.experience?.base_price}</span>
                                 </div>
+                                <Button size="sm" onClick={() => navigate(`/?bookService=${service.id}`)}>
+                                  Book Now
+                                </Button>
                               </div>
-                            )}
-                          </div>
-                          <div className="text-right">
-                            <div className="flex items-center gap-1 text-lg font-bold text-primary">
-                              <DollarSign className="w-4 h-4" />
-                              <span>RM{service.experience?.base_price}</span>
                             </div>
                           </div>
                         </div>

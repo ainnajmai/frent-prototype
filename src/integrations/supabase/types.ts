@@ -200,6 +200,7 @@ export type Database = {
           id: string
           is_available: boolean | null
           price_modifier: number | null
+          time_slots: Json | null
         }
         Insert: {
           buddy_id: string
@@ -208,6 +209,7 @@ export type Database = {
           id?: string
           is_available?: boolean | null
           price_modifier?: number | null
+          time_slots?: Json | null
         }
         Update: {
           buddy_id?: string
@@ -216,6 +218,7 @@ export type Database = {
           id?: string
           is_available?: boolean | null
           price_modifier?: number | null
+          time_slots?: Json | null
         }
         Relationships: [
           {
