@@ -32,10 +32,11 @@ interface Conversation {
     time: string;
     location: string;
     totalPrice: number;
-    status: "pending" | "confirmed" | "completed";
+    status: "ongoing" | "confirmed";
   };
 }
 
+// Only show conversations for confirmed/ongoing bookings
 const mockConversations: Conversation[] = [
   {
     id: 1,
@@ -55,34 +56,18 @@ const mockConversations: Conversation[] = [
   },
   {
     id: 2,
-    buddyName: "Aisha Rahman",
-    buddyAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-    lastMessage: "I'll bring you to the best food spots!",
-    time: "Yesterday",
-    unread: false,
-    booking: {
-      experience: "Local Food Experience",
-      date: "Dec 20, 2025",
-      time: "12:00 PM",
-      location: "Kota Kinabalu City",
-      totalPrice: 180,
-      status: "pending",
-    },
-  },
-  {
-    id: 3,
     buddyName: "David Wong",
     buddyAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     lastMessage: "The weather looks perfect for island hopping!",
-    time: "2 days ago",
+    time: "Yesterday",
     unread: false,
     booking: {
       experience: "Island Hopping Adventure",
-      date: "Dec 22, 2025",
+      date: "Dec 18, 2025",
       time: "8:00 AM",
       location: "Jesselton Point",
       totalPrice: 450,
-      status: "confirmed",
+      status: "ongoing",
     },
   },
 ];
@@ -94,14 +79,9 @@ const initialMessagesMap: Record<number, Message[]> = {
     { id: 3, sender: "buddy", text: "Looking forward to our photography session!", time: "10:30 AM" },
   ],
   2: [
-    { id: 1, sender: "buddy", text: "Hello! Ready to explore Sabah's amazing food scene?", time: "Yesterday" },
-    { id: 2, sender: "tourist", text: "Yes! Can we try some seafood places?", time: "Yesterday" },
-    { id: 3, sender: "buddy", text: "I'll bring you to the best food spots!", time: "Yesterday" },
-  ],
-  3: [
-    { id: 1, sender: "buddy", text: "Hi there! Have you been snorkeling before?", time: "2 days ago" },
-    { id: 2, sender: "tourist", text: "A few times! I'm really looking forward to seeing the marine life.", time: "2 days ago" },
-    { id: 3, sender: "buddy", text: "The weather looks perfect for island hopping!", time: "2 days ago" },
+    { id: 1, sender: "buddy", text: "Hi there! Have you been snorkeling before?", time: "Yesterday" },
+    { id: 2, sender: "tourist", text: "A few times! I'm really looking forward to seeing the marine life.", time: "Yesterday" },
+    { id: 3, sender: "buddy", text: "The weather looks perfect for island hopping!", time: "Yesterday" },
   ],
 };
 
@@ -162,8 +142,7 @@ const TouristMessages = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "confirmed": return "bg-nature/20 text-nature";
-      case "pending": return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400";
-      case "completed": return "bg-muted text-muted-foreground";
+      case "ongoing": return "bg-nature/20 text-nature";
       default: return "bg-secondary text-secondary-foreground";
     }
   };
@@ -193,115 +172,129 @@ const TouristMessages = () => {
       <TouristNavbar />
 
       <div className="container mx-auto px-6 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-280px)]">
-          {/* Conversations List */}
-          <Card className="shadow-card overflow-hidden">
-            <CardContent className="p-0">
-              <div className="divide-y divide-border">
-                {mockConversations.map((conversation) => (
-                  <button
-                    key={conversation.id}
-                    onClick={() => setSelectedConversation(conversation)}
-                    className={`w-full p-4 text-left hover:bg-muted/50 transition-colors ${
-                      selectedConversation.id === conversation.id ? "bg-foreground/10" : ""
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <Avatar className="w-12 h-12">
-                        <AvatarImage src={conversation.buddyAvatar} alt={conversation.buddyName} />
-                        <AvatarFallback>{conversation.buddyName.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-foreground">{conversation.buddyName}</span>
-                          <span className="text-xs text-muted-foreground">{conversation.time}</span>
+        {mockConversations.length === 0 ? (
+          <div className="text-center py-12 text-muted-foreground">
+            <p className="mb-4">No active conversations</p>
+            <p className="text-sm">Messages will appear here once you have confirmed bookings with buddies.</p>
+            <Button variant="outline" className="mt-4" onClick={() => navigate("/")}>
+              Explore Tours
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-280px)]">
+            {/* Conversations List */}
+            <Card className="shadow-card overflow-hidden">
+              <CardContent className="p-0">
+                <div className="p-4 border-b border-border">
+                  <h3 className="font-semibold text-foreground">Active Bookings</h3>
+                  <p className="text-xs text-muted-foreground mt-1">Messages for confirmed bookings only</p>
+                </div>
+                <div className="divide-y divide-border">
+                  {mockConversations.map((conversation) => (
+                    <button
+                      key={conversation.id}
+                      onClick={() => setSelectedConversation(conversation)}
+                      className={`w-full p-4 text-left hover:bg-muted/50 transition-colors ${
+                        selectedConversation.id === conversation.id ? "bg-foreground/10" : ""
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <Avatar className="w-12 h-12">
+                          <AvatarImage src={conversation.buddyAvatar} alt={conversation.buddyName} />
+                          <AvatarFallback>{conversation.buddyName.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium text-foreground">{conversation.buddyName}</span>
+                            <span className="text-xs text-muted-foreground">{conversation.time}</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground truncate">{conversation.lastMessage}</p>
+                          <Badge variant="secondary" className={`mt-1 text-xs ${getStatusColor(conversation.booking.status)}`}>
+                            {conversation.booking.status === "ongoing" ? "Ongoing" : "Confirmed"}
+                          </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground truncate">{conversation.lastMessage}</p>
-                        <Badge variant="secondary" className={`mt-1 text-xs ${getStatusColor(conversation.booking.status)}`}>
-                          {conversation.booking.status}
-                        </Badge>
+                        {conversation.unread && (
+                          <div className="w-2 h-2 rounded-full bg-nature flex-shrink-0 mt-2" />
+                        )}
                       </div>
-                      {conversation.unread && (
-                        <div className="w-2 h-2 rounded-full bg-nature flex-shrink-0 mt-2" />
-                      )}
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Chat Area */}
+            <Card className="shadow-card lg:col-span-2 flex flex-col overflow-hidden">
+              {/* Buddy Info & Booking Details */}
+              <div className="p-4 border-b border-border">
+                <div className="flex items-start gap-4">
+                  <Avatar className="w-12 h-12">
+                    <AvatarImage src={selectedConversation.buddyAvatar} alt={selectedConversation.buddyName} />
+                    <AvatarFallback>{selectedConversation.buddyName.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1">
+                    <h3 className="font-heading font-semibold text-foreground">{selectedConversation.buddyName}</h3>
+                    <p className="text-sm text-nature font-medium">{selectedConversation.booking.experience}</p>
+                    <div className="flex flex-wrap gap-3 mt-2 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
+                        {selectedConversation.booking.date}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-4 h-4" />
+                        {selectedConversation.booking.time}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-4 h-4" />
+                        {selectedConversation.booking.location}
+                      </span>
                     </div>
-                  </button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Chat Area */}
-          <Card className="shadow-card lg:col-span-2 flex flex-col overflow-hidden">
-            {/* Buddy Info & Booking Details */}
-            <div className="p-4 border-b border-border">
-              <div className="flex items-start gap-4">
-                <Avatar className="w-12 h-12">
-                  <AvatarImage src={selectedConversation.buddyAvatar} alt={selectedConversation.buddyName} />
-                  <AvatarFallback>{selectedConversation.buddyName.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <h3 className="font-heading font-semibold text-foreground">{selectedConversation.buddyName}</h3>
-                  <p className="text-sm text-nature font-medium">{selectedConversation.booking.experience}</p>
-                  <div className="flex flex-wrap gap-3 mt-2 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
-                      {selectedConversation.booking.date}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-4 h-4" />
-                      {selectedConversation.booking.time}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-4 h-4" />
-                      {selectedConversation.booking.location}
-                    </span>
+                    <p className="text-nature font-semibold mt-1">RM {selectedConversation.booking.totalPrice}</p>
                   </div>
-                  <p className="text-nature font-semibold mt-1">RM {selectedConversation.booking.totalPrice}</p>
                 </div>
               </div>
-            </div>
 
-            {/* Messages */}
-            <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
-              {currentMessages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.sender === "tourist" ? "justify-end" : "justify-start"}`}
-                >
+              {/* Messages */}
+              <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
+                {currentMessages.map((message) => (
                   <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-2 ${
-                      message.sender === "tourist"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground"
-                    }`}
+                    key={message.id}
+                    className={`flex ${message.sender === "tourist" ? "justify-end" : "justify-start"}`}
                   >
-                    <p>{message.text}</p>
-                    <p className={`text-xs mt-1 ${message.sender === "tourist" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                      {message.time}
-                    </p>
+                    <div
+                      className={`max-w-[80%] rounded-2xl px-4 py-2 ${
+                        message.sender === "tourist"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-foreground"
+                      }`}
+                    >
+                      <p>{message.text}</p>
+                      <p className={`text-xs mt-1 ${message.sender === "tourist" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                        {message.time}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </CardContent>
+                ))}
+              </CardContent>
 
-            {/* Input */}
-            <div className="p-4 border-t border-border">
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Type a message..."
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-                  className="flex-1"
-                />
-                <Button onClick={handleSendMessage} size="icon">
-                  <Send className="w-4 h-4" />
-                </Button>
+              {/* Input */}
+              <div className="p-4 border-t border-border">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Type a message..."
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
+                    className="flex-1"
+                  />
+                  <Button onClick={handleSendMessage} size="icon">
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
-            </div>
-          </Card>
-        </div>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );
