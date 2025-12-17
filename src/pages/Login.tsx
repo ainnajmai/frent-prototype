@@ -61,14 +61,21 @@ const Login = () => {
                 <img 
                   src={frentLogoIcon} 
                   alt="frent logo" 
-                  className="w-24 h-24 object-contain"
+                  className="w-28 h-28 object-contain"
                 />
               </div>
+            </div>
+            <div className="bg-[#F5F0E8] dark:bg-muted rounded-xl px-6 py-3 inline-block">
+              <img 
+                src={frentLogoText} 
+                alt="frent" 
+                className="h-14 object-contain"
+              />
             </div>
             
             {/* Welcome Text */}
             <div className="space-y-2">
-              <h1 className="text-3xl font-heading font-bold text-foreground">
+              <h1 className="text-2xl font-heading font-bold text-foreground">
                 Welcome to FRENT
               </h1>
               <p className="text-muted-foreground">
