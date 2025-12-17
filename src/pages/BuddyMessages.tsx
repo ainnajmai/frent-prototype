@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Send, Calendar, Clock, MapPin, MessageCircle } from "lucide-react";
+import { Send, Calendar, Clock, MessageCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConversations, useMessages } from "@/hooks/useMessages";
+import { useProfileById } from "@/hooks/useProfile";
 import { format } from "date-fns";
 
 export default function BuddyMessages() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, logout } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -24,14 +26,20 @@ export default function BuddyMessages() {
   const { messages, sendMessage, isSending } = useMessages(selectedUserId);
   const [newMessage, setNewMessage] = useState("");
 
+  // Get user profile for direct chat (when no existing conversation)
+  const { data: directChatProfile } = useProfileById(selectedUserId || undefined);
+
   const selectedConversation = conversations.find(c => c.otherUserId === selectedUserId);
 
-  // Auto-select first conversation
+  // Check URL param for direct user chat
   useEffect(() => {
-    if (conversations.length > 0 && !selectedUserId) {
+    const userIdParam = searchParams.get("userId");
+    if (userIdParam) {
+      setSelectedUserId(userIdParam);
+    } else if (conversations.length > 0 && !selectedUserId) {
       setSelectedUserId(conversations[0].otherUserId);
     }
-  }, [conversations, selectedUserId]);
+  }, [searchParams, conversations, selectedUserId]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -63,6 +71,27 @@ export default function BuddyMessages() {
     return format(date, "MMM d");
   };
 
+  // Get display info for selected user (from conversation or direct profile)
+  const getSelectedUserInfo = () => {
+    if (selectedConversation) {
+      return {
+        name: selectedConversation.otherUserName,
+        avatar: selectedConversation.otherUserAvatar,
+        booking: selectedConversation.booking,
+      };
+    }
+    if (directChatProfile) {
+      return {
+        name: directChatProfile.full_name || "User",
+        avatar: directChatProfile.avatar_url,
+        booking: null,
+      };
+    }
+    return null;
+  };
+
+  const selectedUserInfo = getSelectedUserInfo();
+
   if (loadingConversations) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
@@ -79,6 +108,9 @@ export default function BuddyMessages() {
       </div>
     );
   }
+
+  // Show chat even if no conversations exist (for direct messaging)
+  const hasSelectedUser = selectedUserId && selectedUserInfo;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -99,7 +131,7 @@ export default function BuddyMessages() {
       <BuddyNavbar />
 
       <div className="container mx-auto px-6 py-6 flex-1">
-        {conversations.length === 0 ? (
+        {conversations.length === 0 && !hasSelectedUser ? (
           <div className="text-center py-12 text-muted-foreground">
             <MessageCircle className="w-16 h-16 mx-auto mb-4 opacity-50" />
             <p className="mb-4 text-lg font-medium">No conversations yet</p>
@@ -146,50 +178,55 @@ export default function BuddyMessages() {
                       </div>
                     </div>
                   ))}
+                  {conversations.length === 0 && hasSelectedUser && (
+                    <div className="p-4 text-center text-muted-foreground text-sm">
+                      Start a new conversation
+                    </div>
+                  )}
                 </ScrollArea>
               </CardContent>
             </Card>
 
             {/* Chat Area */}
             <Card className="shadow-card lg:col-span-2 flex flex-col">
-              {selectedConversation ? (
+              {hasSelectedUser ? (
                 <>
                   {/* Chat Header with Booking Details */}
                   <div className="p-4 border-b border-border">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <Avatar className="w-10 h-10">
-                          <AvatarImage src={selectedConversation.otherUserAvatar || undefined} />
+                          <AvatarImage src={selectedUserInfo.avatar || undefined} />
                           <AvatarFallback className="bg-secondary">
-                            {selectedConversation.otherUserName.charAt(0)}
+                            {selectedUserInfo.name.charAt(0)}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-semibold text-foreground">{selectedConversation.otherUserName}</p>
-                          {selectedConversation.booking && (
+                          <p className="font-semibold text-foreground">{selectedUserInfo.name}</p>
+                          {selectedUserInfo.booking && (
                             <Badge variant="secondary" className="text-xs">
-                              {selectedConversation.booking.experience_name}
+                              {selectedUserInfo.booking.experience_name}
                             </Badge>
                           )}
                         </div>
                       </div>
-                      {selectedConversation.booking && (
+                      {selectedUserInfo.booking && (
                         <span className="text-lg font-bold text-nature dark:text-nature">
-                          RM {selectedConversation.booking.total_price}
+                          RM {selectedUserInfo.booking.total_price}
                         </span>
                       )}
                     </div>
 
                     {/* Booking Info */}
-                    {selectedConversation.booking && (
+                    {selectedUserInfo.booking && (
                       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">
                         <div className="flex items-center gap-1.5">
                           <Calendar className="w-4 h-4" />
-                          <span>{format(new Date(selectedConversation.booking.booking_date), "MMM d, yyyy")}</span>
+                          <span>{format(new Date(selectedUserInfo.booking.booking_date), "MMM d, yyyy")}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Clock className="w-4 h-4" />
-                          <span>{selectedConversation.booking.start_time} - {selectedConversation.booking.end_time}</span>
+                          <span>{selectedUserInfo.booking.start_time} - {selectedUserInfo.booking.end_time}</span>
                         </div>
                       </div>
                     )}

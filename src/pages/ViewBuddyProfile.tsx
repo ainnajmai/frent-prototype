@@ -175,7 +175,7 @@ export default function ViewBuddyProfile() {
                                   <DollarSign className="w-4 h-4" />
                                   <span>RM{service.experience?.base_price}</span>
                                 </div>
-                                <Button size="sm" onClick={() => navigate(`/?bookService=${service.id}`)}>
+                                <Button size="sm" onClick={() => navigate(`/booking?buddyId=${buddyId}&serviceId=${service.id}&experienceId=${service.experience?.id}`)}>
                                   Book Now
                                 </Button>
                               </div>
