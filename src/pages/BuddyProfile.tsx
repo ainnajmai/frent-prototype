@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { 
   Camera, Edit, Save, X, Plus, Clock, DollarSign, 
   BadgeCheck, ShieldCheck, AlertCircle, CheckCircle2, 
-  XCircle, Clock3, Upload, FileText, Trash2 
+  XCircle, Clock3, Upload, FileText, Trash2, Star, MessageSquare, Reply
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -46,6 +46,18 @@ interface VerificationEligibility {
   hasViolations: boolean;
   accountAgeDays: number;
   requiredAgeDays: number;
+}
+
+interface Review {
+  id: string;
+  touristName: string;
+  touristAvatar: string;
+  rating: number;
+  comment: string;
+  tripReference: string;
+  tripDate: string;
+  submittedDate: string;
+  buddyReply?: string;
 }
 
 export default function BuddyProfile() {
@@ -146,6 +158,80 @@ export default function BuddyProfile() {
   const [editingAddOn, setEditingAddOn] = useState<AddOn | null>(null);
   const [addOnForm, setAddOnForm] = useState({ name: "", price: 0 });
   const [currentServiceIdForAddOn, setCurrentServiceIdForAddOn] = useState<string | null>(null);
+
+  // Reviews state
+  const [reviews, setReviews] = useState<Review[]>([
+    {
+      id: "r1",
+      touristName: "Sarah Chen",
+      touristAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+      rating: 5,
+      comment: "Marcus was an amazing guide! He took us to the most stunning photography spots I've ever seen. His knowledge of the local area and photography tips were invaluable. Highly recommend!",
+      tripReference: "Hidden Photography Spots",
+      tripDate: "Nov 28, 2025",
+      submittedDate: "Nov 30, 2025",
+      buddyReply: "Thank you so much Sarah! It was a pleasure showing you around. Looking forward to your next visit to Sabah!"
+    },
+    {
+      id: "r2",
+      touristName: "James Wilson",
+      touristAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
+      rating: 5,
+      comment: "Best island hopping experience ever! Marcus knew all the best spots and was super friendly. The snorkeling was incredible.",
+      tripReference: "Island Hopping Adventure",
+      tripDate: "Nov 20, 2025",
+      submittedDate: "Nov 22, 2025",
+    },
+    {
+      id: "r3",
+      touristName: "Emily Tan",
+      touristAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150",
+      rating: 4,
+      comment: "Great food tour with lots of delicious local dishes. Marcus was punctual and very knowledgeable about the local cuisine.",
+      tripReference: "Local Food Tour",
+      tripDate: "Nov 15, 2025",
+      submittedDate: "Nov 16, 2025",
+      buddyReply: "Thanks Emily! So glad you enjoyed the food. Hope you got to try the laksa again before leaving!"
+    },
+    {
+      id: "r4",
+      touristName: "Michael Lee",
+      touristAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
+      rating: 5,
+      comment: "Absolutely fantastic photography tour. Marcus has an incredible eye for composition and helped me capture some truly memorable shots.",
+      tripReference: "Hidden Photography Spots",
+      tripDate: "Oct 10, 2025",
+      submittedDate: "Oct 12, 2025",
+    },
+  ]);
+
+  const [replyDialogOpen, setReplyDialogOpen] = useState(false);
+  const [reviewToReply, setReviewToReply] = useState<Review | null>(null);
+  const [replyText, setReplyText] = useState("");
+
+  const handleOpenReply = (review: Review) => {
+    setReviewToReply(review);
+    setReplyText("");
+    setReplyDialogOpen(true);
+  };
+
+  const handleSubmitReply = () => {
+    if (!reviewToReply || !replyText.trim()) {
+      toast.error("Please enter a reply");
+      return;
+    }
+
+    setReviews(reviews.map(r => 
+      r.id === reviewToReply.id 
+        ? { ...r, buddyReply: replyText }
+        : r
+    ));
+    
+    toast.success("Reply submitted successfully");
+    setReplyDialogOpen(false);
+    setReviewToReply(null);
+    setReplyText("");
+  };
 
   const handleLogout = () => {
     logout();
@@ -649,6 +735,94 @@ export default function BuddyProfile() {
               ))}
             </div>
           </div>
+
+          {/* Reviews Section */}
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                <MessageSquare className="w-5 h-5" />
+                Reviews
+              </h3>
+              <p className="text-sm text-muted-foreground">Reviews from tourists who completed trips with you</p>
+            </div>
+
+            {reviews.length === 0 ? (
+              <Card className="shadow-card">
+                <CardContent className="p-8 text-center">
+                  <Star className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-muted-foreground">No reviews yet</p>
+                  <p className="text-sm text-muted-foreground">Reviews will appear here after tourists complete trips with you</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {reviews.map((review) => (
+                  <Card key={review.id} className="shadow-card">
+                    <CardContent className="p-5 space-y-4">
+                      {/* Review Header */}
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-10 h-10">
+                            <AvatarImage src={review.touristAvatar} alt={review.touristName} />
+                            <AvatarFallback>{review.touristName.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-semibold text-foreground">{review.touristName}</p>
+                            <p className="text-xs text-muted-foreground">{review.submittedDate}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`w-4 h-4 ${
+                                star <= review.rating
+                                  ? "fill-nature text-nature"
+                                  : "text-muted stroke-muted-foreground"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Trip Reference */}
+                      <div className="flex items-center gap-2 text-sm">
+                        <Badge variant="outline" className="bg-muted/50">
+                          {review.tripReference}
+                        </Badge>
+                        <span className="text-muted-foreground">•</span>
+                        <span className="text-muted-foreground">{review.tripDate}</span>
+                      </div>
+
+                      {/* Review Comment */}
+                      <p className="text-foreground">{review.comment}</p>
+
+                      {/* Buddy Reply */}
+                      {review.buddyReply ? (
+                        <div className="bg-muted/30 rounded-lg p-4 ml-6 border-l-2 border-nature">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Reply className="w-4 h-4 text-nature" />
+                            <span className="text-sm font-medium text-nature">Your Reply</span>
+                          </div>
+                          <p className="text-sm text-foreground">{review.buddyReply}</p>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenReply(review)}
+                          className="ml-6"
+                        >
+                          <Reply className="w-4 h-4 mr-1" />
+                          Reply to Review
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -823,6 +997,76 @@ export default function BuddyProfile() {
               className="bg-nature hover:bg-nature/90"
             >
               Submit Application
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reply to Review Dialog */}
+      <Dialog open={replyDialogOpen} onOpenChange={setReplyDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Reply className="w-5 h-5 text-nature" />
+              Reply to Review
+            </DialogTitle>
+            <DialogDescription>
+              Your reply will be publicly visible under the tourist's review.
+            </DialogDescription>
+          </DialogHeader>
+          {reviewToReply && (
+            <div className="space-y-4 py-4">
+              {/* Original Review Preview */}
+              <div className="bg-muted/30 rounded-lg p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Avatar className="w-8 h-8">
+                    <AvatarImage src={reviewToReply.touristAvatar} alt={reviewToReply.touristName} />
+                    <AvatarFallback>{reviewToReply.touristName.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium">{reviewToReply.touristName}</p>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={`w-3 h-3 ${
+                            star <= reviewToReply.rating
+                              ? "fill-nature text-nature"
+                              : "text-muted stroke-muted-foreground"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground line-clamp-3">{reviewToReply.comment}</p>
+              </div>
+
+              {/* Reply Input */}
+              <div className="space-y-2">
+                <Label htmlFor="replyText">Your Reply</Label>
+                <Textarea
+                  id="replyText"
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder="Write your response to this review..."
+                  rows={4}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Be professional and courteous. Once submitted, your reply cannot be edited.
+                </p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReplyDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmitReply}
+              className="bg-nature hover:bg-nature/90"
+            >
+              Submit Reply
             </Button>
           </DialogFooter>
         </DialogContent>
