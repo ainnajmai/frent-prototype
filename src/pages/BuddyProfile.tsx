@@ -116,6 +116,7 @@ export default function BuddyProfile() {
     price: 0,
     image_url: "",
   });
+  const [serviceTimeSlots, setServiceTimeSlots] = useState<{ start: string; end: string }[]>([]);
   const [serviceImagePreview, setServiceImagePreview] = useState<string | null>(null);
 
   // Add-on dialog state
@@ -206,6 +207,7 @@ export default function BuddyProfile() {
   const openAddService = () => {
     setEditingService(null);
     setServiceForm({ name: "", description: "", duration: "", price: 0, image_url: "" });
+    setServiceTimeSlots([]);
     setServiceImagePreview(null);
     setServiceDialogOpen(true);
   };
@@ -219,8 +221,23 @@ export default function BuddyProfile() {
       price: service.experience?.base_price || 0,
       image_url: service.experience?.image_url || "",
     });
+    setServiceTimeSlots(service.time_slots || []);
     setServiceImagePreview(service.experience?.image_url || null);
     setServiceDialogOpen(true);
+  };
+
+  const addTimeSlot = () => {
+    setServiceTimeSlots([...serviceTimeSlots, { start: "9:00 AM", end: "1:00 PM" }]);
+  };
+
+  const updateTimeSlot = (index: number, field: "start" | "end", value: string) => {
+    const updated = [...serviceTimeSlots];
+    updated[index][field] = value;
+    setServiceTimeSlots(updated);
+  };
+
+  const removeTimeSlot = (index: number) => {
+    setServiceTimeSlots(serviceTimeSlots.filter((_, i) => i !== index));
   };
 
   const handleServiceImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,6 +298,7 @@ export default function BuddyProfile() {
           description: serviceForm.description,
           duration: serviceForm.duration,
           price: serviceForm.price,
+          time_slots: serviceTimeSlots,
         });
         toast.success("Service updated successfully!");
       } else {
@@ -975,6 +993,49 @@ export default function BuddyProfile() {
                   onChange={(e) => setServiceForm({ ...serviceForm, price: Number(e.target.value) })}
                 />
               </div>
+            </div>
+
+            {/* Time Slots */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Available Time Slots</Label>
+                <Button type="button" variant="outline" size="sm" onClick={addTimeSlot}>
+                  <Plus className="w-3 h-3 mr-1" />
+                  Add Slot
+                </Button>
+              </div>
+              {serviceTimeSlots.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No time slots set. Add slots to show your availability.</p>
+              ) : (
+                <div className="space-y-2">
+                  {serviceTimeSlots.map((slot, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <Input
+                        value={slot.start}
+                        onChange={(e) => updateTimeSlot(index, "start", e.target.value)}
+                        placeholder="9:00 AM"
+                        className="flex-1"
+                      />
+                      <span className="text-muted-foreground">to</span>
+                      <Input
+                        value={slot.end}
+                        onChange={(e) => updateTimeSlot(index, "end", e.target.value)}
+                        placeholder="1:00 PM"
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() => removeTimeSlot(index)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

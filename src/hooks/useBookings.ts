@@ -75,13 +75,22 @@ export const useTouristBookings = () => {
         .select("id, full_name, avatar_url")
         .in("id", buddyUserIds);
 
+      // Fetch reviews for these bookings
+      const bookingIds = bookings.map((b) => b.id);
+      const { data: reviews } = await supabase
+        .from("reviews")
+        .select("*")
+        .in("booking_id", bookingIds);
+
       // Create lookup maps
       const experienceMap = new Map(experiences?.map((e) => [e.id, e]) || []);
       const buddyMap = new Map(buddyProfiles?.map((bp) => [bp.id, bp]) || []);
       const profileMap = new Map(profiles?.map((p) => [p.id, p]) || []);
+      const reviewMap = new Map(reviews?.map((r) => [r.booking_id, r]) || []);
 
       return bookings.map((b) => {
         const buddy = buddyMap.get(b.buddy_id);
+        const review = reviewMap.get(b.id);
         return {
           ...b,
           experience: experienceMap.get(b.experience_id),
@@ -91,6 +100,7 @@ export const useTouristBookings = () => {
                 profile: profileMap.get(buddy.user_id),
               }
             : undefined,
+          reviews: review ? [review] : [],
         };
       }) as Booking[];
     },
