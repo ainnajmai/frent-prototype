@@ -763,7 +763,6 @@ export default function BuddyProfile() {
                           <span>{service.experience?.duration || "Duration not set"}</span>
                         </div>
                         <div className="flex items-center gap-1 text-nature font-semibold">
-                          <DollarSign className="w-4 h-4" />
                           <span>RM {service.experience?.base_price || 0}</span>
                         </div>
                       </div>
@@ -912,7 +911,8 @@ export default function BuddyProfile() {
 
       {/* Service Dialog */}
       <Dialog open={serviceDialogOpen} onOpenChange={setServiceDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        
           <DialogHeader>
             <DialogTitle>
               {editingService ? "Edit Service" : "Add New Service"}

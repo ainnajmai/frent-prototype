@@ -9,13 +9,14 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Star, MessageCircle, CalendarIcon, Loader2 } from "lucide-react";
+import { Star, CalendarIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useServiceById } from "@/hooks/useServiceById";
 import { useCreateBooking } from "@/hooks/useBookings";
+import { useBookedSlots } from "@/hooks/useBookedSlots";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Booking = () => {
@@ -33,6 +34,40 @@ const Booking = () => {
   const [startTime, setStartTime] = useState("9:00 AM");
   const [endTime, setEndTime] = useState("1:00 PM");
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+
+  // Fetch booked slots for the selected date
+  const { data: bookedSlots } = useBookedSlots(service?.buddy_id, selectedDate);
+
+  // Helper to convert time to comparable format
+  const timeToMinutes = (time: string): number => {
+    const match = time.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!match) return 0;
+    let hours = parseInt(match[1]);
+    const minutes = parseInt(match[2]);
+    const period = match[3].toUpperCase();
+    if (period === "PM" && hours !== 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
+    return hours * 60 + minutes;
+  };
+
+  // Check if a time slot overlaps with any booked slot
+  const isTimeBooked = (slotStart: string, slotEnd: string): boolean => {
+    if (!bookedSlots || bookedSlots.length === 0) return false;
+    
+    const slotStartMins = timeToMinutes(slotStart);
+    const slotEndMins = timeToMinutes(slotEnd);
+    
+    return bookedSlots.some(booked => {
+      // Convert 24h format (HH:MM:SS) to minutes
+      const [bStartH, bStartM] = booked.start_time.split(":").map(Number);
+      const [bEndH, bEndM] = booked.end_time.split(":").map(Number);
+      const bookedStartMins = bStartH * 60 + bStartM;
+      const bookedEndMins = bEndH * 60 + bEndM;
+      
+      // Check for overlap
+      return slotStartMins < bookedEndMins && slotEndMins > bookedStartMins;
+    });
+  };
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -206,15 +241,6 @@ const Booking = () => {
                       <Badge variant="secondary" className="bg-secondary/80 text-secondary-foreground">Verified</Badge>
                     )}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(`/tourist-messages?userId=${service.buddyProfile?.user_id}`)}
-                    className="mt-2"
-                  >
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    Message Guide
-                  </Button>
                 </div>
               </div>
             </CardContent>
@@ -275,39 +301,56 @@ const Booking = () => {
           <Card className="shadow-card">
             <CardHeader>
               <h4 className="text-lg font-heading font-semibold">Select Time Range</h4>
+              {selectedDate && bookedSlots && bookedSlots.length > 0 && (
+                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                  <span className="w-3 h-3 rounded bg-destructive/20 border border-destructive/50"></span>
+                  Slots marked in red are already booked
+                </p>
+              )}
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-4">
+            <CardContent>
               {service.time_slots && service.time_slots.length > 0 ? (
-                <>
-                  <div className="space-y-2">
-                    <Label>Start Time</Label>
-                    <select 
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                    >
-                      <option value="">Select start time</option>
-                      {service.time_slots.map((slot, idx) => (
-                        <option key={idx} value={slot.start}>{slot.start}</option>
-                      ))}
-                    </select>
+                <div className="space-y-3">
+                  <Label>Available Time Slots</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {service.time_slots.map((slot, idx) => {
+                      const isBooked = selectedDate && isTimeBooked(slot.start, slot.end);
+                      const isSelected = startTime === slot.start && endTime === slot.end;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (!isBooked) {
+                              setStartTime(slot.start);
+                              setEndTime(slot.end);
+                            }
+                          }}
+                          disabled={isBooked}
+                          className={cn(
+                            "p-3 rounded-lg border-2 text-sm font-medium transition-all text-left",
+                            isBooked
+                              ? "bg-destructive/10 border-destructive/30 text-destructive cursor-not-allowed opacity-70"
+                              : isSelected
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border hover:border-primary/50 bg-card"
+                          )}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span>{slot.start} - {slot.end}</span>
+                            {isBooked && <Badge variant="destructive" className="text-xs">Booked</Badge>}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div className="space-y-2">
-                    <Label>End Time</Label>
-                    <select 
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                    >
-                      <option value="">Select end time</option>
-                      {service.time_slots.map((slot, idx) => (
-                        <option key={idx} value={slot.end}>{slot.end}</option>
-                      ))}
-                    </select>
-                  </div>
-                </>
+                  {!selectedDate && (
+                    <p className="text-xs text-muted-foreground">
+                      Select a date to see available time slots
+                    </p>
+                  )}
+                </div>
               ) : (
-                <>
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Start Time</Label>
                     <select 
@@ -351,7 +394,7 @@ const Booking = () => {
                   <p className="col-span-2 text-xs text-muted-foreground">
                     This buddy hasn't set specific time slots yet. Default options are shown.
                   </p>
-                </>
+                </div>
               )}
             </CardContent>
           </Card>

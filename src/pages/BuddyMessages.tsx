@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
@@ -9,11 +9,29 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Send, Calendar, Clock, MessageCircle } from "lucide-react";
+import { Send, Calendar, Clock, MessageCircle, MapPin } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConversations, useMessages } from "@/hooks/useMessages";
 import { useProfileById } from "@/hooks/useProfile";
 import { format } from "date-fns";
+
+interface GroupedConversation {
+  odUserId: string;
+  userName: string;
+  userAvatar: string | null;
+  bookings: Array<{
+    id: string;
+    experience_name: string;
+    booking_date: string;
+    start_time: string;
+    end_time: string;
+    total_price: number;
+    status: string;
+  }>;
+  lastMessage: string;
+  lastMessageTime: string;
+  unread: boolean;
+}
 
 export default function BuddyMessages() {
   const navigate = useNavigate();
@@ -23,23 +41,58 @@ export default function BuddyMessages() {
 
   const { conversations, isLoading: loadingConversations } = useConversations();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const { messages, sendMessage, isSending } = useMessages(selectedUserId);
   const [newMessage, setNewMessage] = useState("");
 
   // Get user profile for direct chat (when no existing conversation)
   const { data: directChatProfile } = useProfileById(selectedUserId || undefined);
 
+  // Group conversations by user and collect all their bookings
+  const groupedConversations = useMemo(() => {
+    const userMap = new Map<string, GroupedConversation>();
+    
+    for (const conv of conversations) {
+      if (!userMap.has(conv.otherUserId)) {
+        userMap.set(conv.otherUserId, {
+          odUserId: conv.otherUserId,
+          userName: conv.otherUserName,
+          userAvatar: conv.otherUserAvatar,
+          bookings: [],
+          lastMessage: conv.lastMessage,
+          lastMessageTime: conv.lastMessageTime,
+          unread: conv.unread,
+        });
+      }
+      
+      const existing = userMap.get(conv.otherUserId)!;
+      if (conv.booking && !existing.bookings.find(b => b.id === conv.booking?.id)) {
+        existing.bookings.push(conv.booking);
+      }
+      
+      // Update with latest message info
+      if (new Date(conv.lastMessageTime) > new Date(existing.lastMessageTime)) {
+        existing.lastMessage = conv.lastMessage;
+        existing.lastMessageTime = conv.lastMessageTime;
+        existing.unread = existing.unread || conv.unread;
+      }
+    }
+    
+    return Array.from(userMap.values());
+  }, [conversations]);
+
   const selectedConversation = conversations.find(c => c.otherUserId === selectedUserId);
+  const selectedGrouped = groupedConversations.find(g => g.odUserId === selectedUserId);
 
   // Check URL param for direct user chat
   useEffect(() => {
     const userIdParam = searchParams.get("userId");
     if (userIdParam) {
       setSelectedUserId(userIdParam);
-    } else if (conversations.length > 0 && !selectedUserId) {
-      setSelectedUserId(conversations[0].otherUserId);
+    } else if (groupedConversations.length > 0 && !selectedUserId) {
+      setSelectedUserId(groupedConversations[0].odUserId);
     }
-  }, [searchParams, conversations, selectedUserId]);
+  }, [searchParams, groupedConversations, selectedUserId]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -53,7 +106,7 @@ export default function BuddyMessages() {
 
   const handleSend = () => {
     if (!newMessage.trim() || !selectedUserId) return;
-    sendMessage({ content: newMessage.trim(), bookingId: selectedConversation?.booking?.id });
+    sendMessage({ content: newMessage.trim(), bookingId: selectedBookingId || selectedConversation?.booking?.id });
     setNewMessage("");
   };
 
@@ -73,18 +126,18 @@ export default function BuddyMessages() {
 
   // Get display info for selected user (from conversation or direct profile)
   const getSelectedUserInfo = () => {
-    if (selectedConversation) {
+    if (selectedGrouped) {
       return {
-        name: selectedConversation.otherUserName,
-        avatar: selectedConversation.otherUserAvatar,
-        booking: selectedConversation.booking,
+        name: selectedGrouped.userName,
+        avatar: selectedGrouped.userAvatar,
+        bookings: selectedGrouped.bookings,
       };
     }
     if (directChatProfile) {
       return {
         name: directChatProfile.full_name || "User",
         avatar: directChatProfile.avatar_url,
-        booking: null,
+        bookings: [],
       };
     }
     return null;
@@ -131,7 +184,7 @@ export default function BuddyMessages() {
       <BuddyNavbar />
 
       <div className="container mx-auto px-6 py-6 flex-1">
-        {conversations.length === 0 && !hasSelectedUser ? (
+        {groupedConversations.length === 0 && !hasSelectedUser ? (
           <div className="text-center py-12 text-muted-foreground">
             <MessageCircle className="w-16 h-16 mx-auto mb-4 opacity-50" />
             <p className="mb-4 text-lg font-medium">No conversations yet</p>
@@ -146,20 +199,23 @@ export default function BuddyMessages() {
                   <h3 className="font-semibold text-foreground">Conversations</h3>
                 </div>
                 <ScrollArea className="h-[calc(100vh-360px)]">
-                  {conversations.map((conv) => (
+                  {groupedConversations.map((conv) => (
                     <div
-                      key={conv.id}
-                      onClick={() => setSelectedUserId(conv.otherUserId)}
+                      key={conv.odUserId}
+                      onClick={() => {
+                        setSelectedUserId(conv.odUserId);
+                        setSelectedBookingId(conv.bookings[0]?.id || null);
+                      }}
                       className={`p-4 border-b border-border cursor-pointer hover:bg-muted/50 transition-colors ${
-                        selectedUserId === conv.otherUserId ? "bg-foreground/10 dark:bg-foreground/10" : ""
+                        selectedUserId === conv.odUserId ? "bg-foreground/10 dark:bg-foreground/10" : ""
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="relative">
                           <Avatar className="w-12 h-12">
-                            <AvatarImage src={conv.otherUserAvatar || undefined} />
+                            <AvatarImage src={conv.userAvatar || undefined} />
                             <AvatarFallback className="bg-secondary">
-                              {conv.otherUserName.charAt(0)}
+                              {conv.userName.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
                           {conv.unread && (
@@ -168,17 +224,24 @@ export default function BuddyMessages() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <p className="font-medium text-foreground truncate">{conv.otherUserName}</p>
+                            <p className="font-medium text-foreground truncate">{conv.userName}</p>
                             <span className="text-xs text-muted-foreground">
                               {formatLastMessageTime(conv.lastMessageTime)}
                             </span>
                           </div>
                           <p className="text-sm text-muted-foreground truncate">{conv.lastMessage}</p>
+                          {conv.bookings.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1">
+                              <Badge variant="outline" className="text-xs py-0">
+                                {conv.bookings.length} booking{conv.bookings.length > 1 ? "s" : ""}
+                              </Badge>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
                   ))}
-                  {conversations.length === 0 && hasSelectedUser && (
+                  {groupedConversations.length === 0 && hasSelectedUser && (
                     <div className="p-4 text-center text-muted-foreground text-sm">
                       Start a new conversation
                     </div>
@@ -191,42 +254,56 @@ export default function BuddyMessages() {
             <Card className="shadow-card lg:col-span-2 flex flex-col">
               {hasSelectedUser ? (
                 <>
-                  {/* Chat Header with Booking Details */}
+                  {/* Chat Header with User Info */}
                   <div className="p-4 border-b border-border">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="w-10 h-10">
-                          <AvatarImage src={selectedUserInfo.avatar || undefined} />
-                          <AvatarFallback className="bg-secondary">
-                            {selectedUserInfo.name.charAt(0)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-semibold text-foreground">{selectedUserInfo.name}</p>
-                          {selectedUserInfo.booking && (
-                            <Badge variant="secondary" className="text-xs">
-                              {selectedUserInfo.booking.experience_name}
-                            </Badge>
-                          )}
-                        </div>
+                    <div className="flex items-center gap-3 mb-3">
+                      <Avatar className="w-10 h-10">
+                        <AvatarImage src={selectedUserInfo.avatar || undefined} />
+                        <AvatarFallback className="bg-secondary">
+                          {selectedUserInfo.name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-semibold text-foreground">{selectedUserInfo.name}</p>
+                        <p className="text-xs text-muted-foreground">Tourist</p>
                       </div>
-                      {selectedUserInfo.booking && (
-                        <span className="text-lg font-bold text-nature dark:text-nature">
-                          RM {selectedUserInfo.booking.total_price}
-                        </span>
-                      )}
                     </div>
 
-                    {/* Booking Info */}
-                    {selectedUserInfo.booking && (
-                      <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4" />
-                          <span>{format(new Date(selectedUserInfo.booking.booking_date), "MMM d, yyyy")}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="w-4 h-4" />
-                          <span>{selectedUserInfo.booking.start_time} - {selectedUserInfo.booking.end_time}</span>
+                    {/* Bookings Summary - Grouped by Service */}
+                    {selectedUserInfo.bookings.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Booking Requests</p>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedUserInfo.bookings.map((booking) => (
+                            <button
+                              key={booking.id}
+                              onClick={() => setSelectedBookingId(booking.id)}
+                              className={`text-left p-3 rounded-lg border transition-all ${
+                                selectedBookingId === booking.id
+                                  ? "border-primary bg-primary/5"
+                                  : "border-border bg-muted/30 hover:border-primary/50"
+                              }`}
+                            >
+                              <p className="font-medium text-sm text-foreground">{booking.experience_name}</p>
+                              <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="w-3 h-3" />
+                                  {format(new Date(booking.booking_date), "MMM d")}
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  {booking.start_time.slice(0, 5)}
+                                </span>
+                                <Badge 
+                                  variant={booking.status === "ongoing" ? "default" : "secondary"}
+                                  className="text-xs py-0"
+                                >
+                                  {booking.status}
+                                </Badge>
+                              </div>
+                              <p className="text-sm font-semibold text-nature mt-1">RM {booking.total_price}</p>
+                            </button>
+                          ))}
                         </div>
                       </div>
                     )}
