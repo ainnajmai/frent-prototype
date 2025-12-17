@@ -57,7 +57,7 @@ export default function BuddyBookings() {
   };
 
   const handleMessage = (touristId: string) => {
-    navigate("/buddy-messages");
+    navigate(`/buddy-messages?userId=${touristId}`);
   };
 
   const handleComplete = (id: string) => {
@@ -83,96 +83,120 @@ export default function BuddyBookings() {
   const renderBookingCard = (booking: any) => {
     const touristName = booking.tourist_profile?.full_name || "Tourist";
     const touristAvatar = booking.tourist_profile?.avatar_url;
-    const experienceName = booking.experiences?.name || "Experience";
+    const experienceName = booking.experience?.name || "Experience";
+    const experienceDescription = booking.experience?.description || "";
+    const experienceImage = booking.experience?.image_url;
     const review = booking.reviews?.[0];
 
     return (
       <Card key={booking.id} className="shadow-card overflow-hidden">
         <CardContent className="p-0">
-          <div className="bg-nature/10 dark:bg-nature/20 px-4 py-3 flex items-center justify-between">
-            <Badge variant="secondary" className="bg-nature/20 dark:bg-nature/30 text-nature dark:text-nature">
-              {experienceName}
-            </Badge>
-            <span className="text-lg font-bold text-nature dark:text-nature">
-              RM {booking.total_price}
-            </span>
-          </div>
-
-          <div className="p-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <Avatar className="w-12 h-12">
-                <AvatarImage src={touristAvatar || undefined} />
-                <AvatarFallback className="bg-secondary text-secondary-foreground">
-                  {touristName.charAt(0)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <p className="font-semibold text-foreground">{touristName}</p>
-                <p className="text-sm text-muted-foreground">Tourist</p>
-              </div>
-              {review && (
-                <div className="flex items-center gap-1 text-amber-500">
-                  <Star className="w-4 h-4 fill-current" />
-                  <span className="font-medium">{review.buddy_rating}</span>
+          <div className="flex flex-col sm:flex-row">
+            {/* Experience Image */}
+            <div className="sm:w-40 h-32 sm:h-auto flex-shrink-0 bg-muted">
+              {experienceImage ? (
+                <img
+                  src={experienceImage}
+                  alt={experienceName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+                  No Image
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-4 text-sm">
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Calendar className="w-4 h-4" />
-                <span>{format(new Date(booking.booking_date), "MMM d, yyyy")}</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Clock className="w-4 h-4" />
-                <span>{booking.start_time} - {booking.end_time}</span>
-              </div>
-            </div>
-
-            {booking.selected_addons && booking.selected_addons.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {booking.selected_addons.map((addon: string, idx: number) => (
-                  <Badge key={idx} variant="outline" className="text-xs">
-                    {addon}
+            <div className="flex-1 p-4">
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <Badge variant="secondary" className="bg-nature/20 dark:bg-nature/30 text-nature dark:text-nature mb-2">
+                    {experienceName}
                   </Badge>
-                ))}
+                  {experienceDescription && (
+                    <p className="text-sm text-muted-foreground line-clamp-2">{experienceDescription}</p>
+                  )}
+                </div>
+                <span className="text-lg font-bold text-nature dark:text-nature">
+                  RM {booking.total_price}
+                </span>
               </div>
-            )}
 
-            {activeTab === "pending" && (
-              <div className="flex gap-3 pt-2">
-                <Button onClick={() => handleAccept(booking.id)} className="flex-1" size="sm">
-                  <Check className="w-4 h-4 mr-1" />
-                  Accept
-                </Button>
-                <Button onClick={() => handleDecline(booking.id)} variant="outline" className="flex-1" size="sm">
-                  <X className="w-4 h-4 mr-1" />
-                  Decline
-                </Button>
+              <div className="flex items-center gap-3 mb-3">
+                <Avatar className="w-10 h-10">
+                  <AvatarImage src={touristAvatar || undefined} />
+                  <AvatarFallback className="bg-secondary text-secondary-foreground">
+                    {touristName.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <p className="font-semibold text-foreground">{touristName}</p>
+                  <p className="text-sm text-muted-foreground">Tourist</p>
+                </div>
+                {review && (
+                  <div className="flex items-center gap-1 text-amber-500">
+                    <Star className="w-4 h-4 fill-current" />
+                    <span className="font-medium">{review.buddy_rating}</span>
+                  </div>
+                )}
               </div>
-            )}
 
-            {activeTab === "ongoing" && (
-              <div className="flex gap-3 pt-2">
-                <Button onClick={() => handleMessage(booking.tourist_id)} variant="outline" className="flex-1" size="sm">
-                  <MessageCircle className="w-4 h-4 mr-1" />
-                  Message
-                </Button>
-                <Button onClick={() => handleComplete(booking.id)} className="flex-1" size="sm">
-                  <Check className="w-4 h-4 mr-1" />
-                  Complete
-                </Button>
+              <div className="flex items-center gap-4 text-sm mb-3">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Calendar className="w-4 h-4" />
+                  <span>{format(new Date(booking.booking_date), "MMM d, yyyy")}</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Clock className="w-4 h-4" />
+                  <span>{booking.start_time} - {booking.end_time}</span>
+                </div>
               </div>
-            )}
 
-            {activeTab === "completed" && (
-              <div className="flex gap-3 pt-2">
-                <Button onClick={() => handleMessage(booking.tourist_id)} variant="outline" className="flex-1" size="sm">
-                  <MessageCircle className="w-4 h-4 mr-1" />
-                  Message
-                </Button>
-              </div>
-            )}
+              {booking.selected_addons && booking.selected_addons.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {booking.selected_addons.map((addon: string, idx: number) => (
+                    <Badge key={idx} variant="outline" className="text-xs">
+                      {addon}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === "pending" && (
+                <div className="flex gap-3 pt-2">
+                  <Button onClick={() => handleAccept(booking.id)} className="flex-1" size="sm">
+                    <Check className="w-4 h-4 mr-1" />
+                    Accept
+                  </Button>
+                  <Button onClick={() => handleDecline(booking.id)} variant="outline" className="flex-1" size="sm">
+                    <X className="w-4 h-4 mr-1" />
+                    Decline
+                  </Button>
+                </div>
+              )}
+
+              {activeTab === "ongoing" && (
+                <div className="flex gap-3 pt-2">
+                  <Button onClick={() => handleMessage(booking.tourist_id)} variant="outline" className="flex-1" size="sm">
+                    <MessageCircle className="w-4 h-4 mr-1" />
+                    Message
+                  </Button>
+                  <Button onClick={() => handleComplete(booking.id)} className="flex-1" size="sm">
+                    <Check className="w-4 h-4 mr-1" />
+                    Complete
+                  </Button>
+                </div>
+              )}
+
+              {activeTab === "completed" && (
+                <div className="flex gap-3 pt-2">
+                  <Button onClick={() => handleMessage(booking.tourist_id)} variant="outline" className="flex-1" size="sm">
+                    <MessageCircle className="w-4 h-4 mr-1" />
+                    Message
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>

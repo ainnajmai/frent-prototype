@@ -149,7 +149,13 @@ const MyBooking = () => {
   };
 
   const handleMessageBuddy = (booking: any) => {
-    navigate("/messages");
+    // Navigate to messages with the buddy's user_id
+    const buddyUserId = booking.buddy_profile?.user_id;
+    if (buddyUserId) {
+      navigate(`/messages?userId=${buddyUserId}`);
+    } else {
+      navigate("/messages");
+    }
   };
 
   const openRatingDialog = (booking: any) => {
@@ -203,9 +209,11 @@ const MyBooking = () => {
   };
 
   const BookingCard = ({ booking, showActions = false, showRating = false, showCancelOngoing = false, showMessage = false }: { booking: any; showActions?: boolean; showRating?: boolean; showCancelOngoing?: boolean; showMessage?: boolean }) => {
-    const experienceName = booking.experiences?.name || "Experience";
-    const buddyName = booking.buddy_profiles?.profiles?.full_name || "Unknown Buddy";
-    const buddyAvatar = booking.buddy_profiles?.profiles?.avatar_url;
+    const experienceName = booking.experience?.name || "Experience";
+    const experienceDescription = booking.experience?.description || "";
+    const experienceImage = booking.experience?.image_url;
+    const buddyName = booking.buddy_profile?.profile?.full_name || "Unknown Buddy";
+    const buddyAvatar = booking.buddy_profile?.profile?.avatar_url;
     const hasReview = booking.reviews && booking.reviews.length > 0;
 
     return (
@@ -213,9 +221,9 @@ const MyBooking = () => {
         <CardContent className="p-0">
           <div className="flex flex-col sm:flex-row">
             <div className="sm:w-48 h-40 sm:h-auto flex-shrink-0 bg-muted">
-              {booking.experiences?.image_url ? (
+              {experienceImage ? (
                 <img
-                  src={booking.experiences.image_url}
+                  src={experienceImage}
                   alt={experienceName}
                   className="w-full h-full object-cover"
                 />
@@ -234,7 +242,7 @@ const MyBooking = () => {
                     {experienceName}
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {booking.experiences?.description || ""}
+                    {experienceDescription}
                   </p>
 
                   <div className="flex flex-wrap gap-4 mt-3 text-sm text-muted-foreground">
@@ -476,12 +484,12 @@ const MyBooking = () => {
             {bookingToCancel && (
               <div className="flex items-center gap-3 py-3 border-b border-border mb-3">
                 <Avatar className="w-10 h-10">
-                  <AvatarImage src={bookingToCancel.buddy_profiles?.profiles?.avatar_url || undefined} />
-                  <AvatarFallback>{(bookingToCancel.buddy_profiles?.profiles?.full_name || "B").charAt(0)}</AvatarFallback>
+                  <AvatarImage src={bookingToCancel.buddy_profile?.profile?.avatar_url || undefined} />
+                  <AvatarFallback>{(bookingToCancel.buddy_profile?.profile?.full_name || "B").charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-medium text-foreground">{bookingToCancel.buddy_profiles?.profiles?.full_name || "Buddy"}</p>
-                  <p className="text-sm text-muted-foreground">{bookingToCancel.experiences?.name}</p>
+                  <p className="font-medium text-foreground">{bookingToCancel.buddy_profile?.profile?.full_name || "Buddy"}</p>
+                  <p className="text-sm text-muted-foreground">{bookingToCancel.experience?.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")} • {bookingToCancel.start_time} – {bookingToCancel.end_time}
                   </p>
