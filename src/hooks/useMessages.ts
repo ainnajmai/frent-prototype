@@ -17,6 +17,17 @@ export interface Message {
   };
 }
 
+export interface BookingInfo {
+  id: string;
+  experience_name: string;
+  booking_date: string;
+  start_time: string;
+  end_time: string;
+  total_price: number;
+  status: string;
+  updated_at?: string;
+}
+
 export interface Conversation {
   id: string;
   otherUserId: string;
@@ -25,16 +36,24 @@ export interface Conversation {
   lastMessage: string;
   lastMessageTime: string;
   unread: boolean;
-  booking?: {
-    id: string;
-    experience_name: string;
-    booking_date: string;
-    start_time: string;
-    end_time: string;
-    total_price: number;
-    status: string;
-  };
+  booking?: BookingInfo;
 }
+
+// Check if messaging is allowed (ongoing or within 12 hours of completion)
+export const canSendMessage = (booking: BookingInfo | undefined): boolean => {
+  if (!booking) return false;
+  
+  if (booking.status === 'ongoing') return true;
+  
+  if (booking.status === 'completed' && booking.updated_at) {
+    const completedAt = new Date(booking.updated_at);
+    const now = new Date();
+    const hoursDiff = (now.getTime() - completedAt.getTime()) / (1000 * 60 * 60);
+    return hoursDiff <= 12;
+  }
+  
+  return false;
+};
 
 export const useConversations = () => {
   const { user } = useAuth();
@@ -55,6 +74,7 @@ export const useConversations = () => {
           end_time,
           total_price,
           status,
+          updated_at,
           experiences (name)
         )
       `)
@@ -94,6 +114,7 @@ export const useConversations = () => {
             end_time: msg.bookings.end_time,
             total_price: msg.bookings.total_price,
             status: msg.bookings.status,
+            updated_at: msg.bookings.updated_at,
           } : undefined,
         });
       }
@@ -148,6 +169,86 @@ export const useConversations = () => {
   return { conversations, isLoading, refetch };
 };
 
+// Fetch all bookings between current user and another user
+export const useUserBookings = (otherUserId: string | null) => {
+  const { user } = useAuth();
+  
+  return useQuery({
+    queryKey: ['user-bookings', user?.id, otherUserId],
+    queryFn: async (): Promise<BookingInfo[]> => {
+      if (!user || !otherUserId) return [];
+      
+      // First check if current user is a buddy
+      const { data: buddyProfile } = await supabase
+        .from('buddy_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      let bookingsQuery;
+      
+      if (buddyProfile) {
+        // Current user is a buddy, other user is tourist
+        bookingsQuery = supabase
+          .from('bookings')
+          .select(`
+            id,
+            booking_date,
+            start_time,
+            end_time,
+            total_price,
+            status,
+            updated_at,
+            experiences (name)
+          `)
+          .eq('buddy_id', buddyProfile.id)
+          .eq('tourist_id', otherUserId)
+          .order('booking_date', { ascending: false });
+      } else {
+        // Current user is tourist, need to find buddy by other user id
+        const { data: otherBuddyProfile } = await supabase
+          .from('buddy_profiles')
+          .select('id')
+          .eq('user_id', otherUserId)
+          .maybeSingle();
+        
+        if (!otherBuddyProfile) return [];
+        
+        bookingsQuery = supabase
+          .from('bookings')
+          .select(`
+            id,
+            booking_date,
+            start_time,
+            end_time,
+            total_price,
+            status,
+            updated_at,
+            experiences (name)
+          `)
+          .eq('tourist_id', user.id)
+          .eq('buddy_id', otherBuddyProfile.id)
+          .order('booking_date', { ascending: false });
+      }
+      
+      const { data, error } = await bookingsQuery;
+      if (error) throw error;
+      
+      return (data || []).map((b: any) => ({
+        id: b.id,
+        experience_name: b.experiences?.name || 'Unknown Experience',
+        booking_date: b.booking_date,
+        start_time: b.start_time,
+        end_time: b.end_time,
+        total_price: b.total_price,
+        status: b.status,
+        updated_at: b.updated_at,
+      }));
+    },
+    enabled: !!user && !!otherUserId,
+  });
+};
+
 export const useMessages = (otherUserId: string | null) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -158,7 +259,19 @@ export const useMessages = (otherUserId: string | null) => {
 
     const { data, error } = await supabase
       .from('messages')
-      .select('*')
+      .select(`
+        *,
+        bookings (
+          id,
+          booking_date,
+          start_time,
+          end_time,
+          total_price,
+          status,
+          updated_at,
+          experiences (name)
+        )
+      `)
       .or(
         `and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`
       )

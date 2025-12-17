@@ -115,6 +115,38 @@ export type Database = {
           },
         ]
       }
+      buddy_blocked_dates: {
+        Row: {
+          blocked_date: string
+          buddy_id: string
+          created_at: string
+          id: string
+          reason: string | null
+        }
+        Insert: {
+          blocked_date: string
+          buddy_id: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+        }
+        Update: {
+          blocked_date?: string
+          buddy_id?: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buddy_blocked_dates_buddy_id_fkey"
+            columns: ["buddy_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       buddy_profiles: {
         Row: {
           created_at: string
