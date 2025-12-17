@@ -20,6 +20,7 @@ import BuddyBookings from "./pages/BuddyBookings";
 import BuddyMessages from "./pages/BuddyMessages";
 import BuddySuggestions from "./pages/BuddySuggestions";
 import BuddySchedule from "./pages/BuddySchedule";
+import ViewBuddyProfile from "./pages/ViewBuddyProfile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ const App = () => (
             <Route path="/buddy-schedule" element={<BuddySchedule />} />
             <Route path="/buddy-messages" element={<BuddyMessages />} />
             <Route path="/buddy-suggestions" element={<BuddySuggestions />} />
+            <Route path="/view-buddy/:buddyId" element={<ViewBuddyProfile />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

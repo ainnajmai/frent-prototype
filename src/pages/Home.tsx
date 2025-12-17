@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LogOut, Star, CalendarIcon, Clock, CheckCircle, X } from "lucide-react";
+import { LogOut, Star, CalendarIcon, Clock, CheckCircle, X, User } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -215,7 +215,18 @@ const Home = () => {
                       </div>
                     )}
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>By {service.profile?.full_name || "Local Buddy"}</span>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (service.service?.buddy_id) {
+                            navigate(`/view-buddy/${service.service.buddy_id}`);
+                          }
+                        }}
+                        className="flex items-center gap-1 hover:text-primary transition-colors"
+                      >
+                        <User className="w-4 h-4" />
+                        <span className="underline">{service.profile?.full_name || "Local Buddy"}</span>
+                      </button>
                       {service.buddyProfile?.rating && service.buddyProfile.rating > 0 && (
                         <>
                           <Star className="w-4 h-4 fill-nature text-nature" />
