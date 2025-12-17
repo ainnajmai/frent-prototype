@@ -10,8 +10,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Camera, Edit, Save, X, Plus, Clock, DollarSign } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { 
+  Camera, Edit, Save, X, Plus, Clock, DollarSign, 
+  BadgeCheck, ShieldCheck, AlertCircle, CheckCircle2, 
+  XCircle, Clock3, Upload, FileText 
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import guideProfile from "@/assets/guide-profile.jpg";
@@ -22,6 +26,19 @@ interface Service {
   description: string;
   duration: string;
   price: number;
+}
+
+type VerificationStatus = "not_applied" | "pending" | "verified" | "rejected";
+
+interface VerificationEligibility {
+  profileComplete: boolean;
+  completedBookings: number;
+  requiredBookings: number;
+  averageRating: number;
+  requiredRating: number;
+  hasViolations: boolean;
+  accountAgeDays: number;
+  requiredAgeDays: number;
 }
 
 export default function BuddyProfile() {
@@ -40,6 +57,34 @@ export default function BuddyProfile() {
   });
 
   const [editProfile, setEditProfile] = useState(profile);
+
+  // Verification state
+  const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>("not_applied");
+  const [verificationDialogOpen, setVerificationDialogOpen] = useState(false);
+  const [verificationForm, setVerificationForm] = useState({
+    idType: "",
+    idNumber: "",
+    documentUploaded: false,
+  });
+
+  // Mock eligibility data - in real app this would come from backend
+  const eligibility: VerificationEligibility = {
+    profileComplete: true,
+    completedBookings: 8,
+    requiredBookings: 5,
+    averageRating: 4.9,
+    requiredRating: 4.8,
+    hasViolations: false,
+    accountAgeDays: 45,
+    requiredAgeDays: 30,
+  };
+
+  const isEligible = 
+    eligibility.profileComplete &&
+    eligibility.completedBookings >= eligibility.requiredBookings &&
+    eligibility.averageRating >= eligibility.requiredRating &&
+    !eligibility.hasViolations &&
+    eligibility.accountAgeDays >= eligibility.requiredAgeDays;
 
   const [services, setServices] = useState<Service[]>([
     {
@@ -129,6 +174,128 @@ export default function BuddyProfile() {
     setServiceDialogOpen(false);
   };
 
+  const handleApplyVerification = () => {
+    setVerificationDialogOpen(true);
+  };
+
+  const handleSubmitVerification = () => {
+    if (!verificationForm.idType || !verificationForm.idNumber || !verificationForm.documentUploaded) {
+      toast.error("Please complete all required fields");
+      return;
+    }
+    setVerificationStatus("pending");
+    setVerificationDialogOpen(false);
+    toast.success("Verification application submitted! We'll review it within 3-5 business days.");
+  };
+
+  const handleFileUpload = () => {
+    // Mock file upload
+    setVerificationForm({ ...verificationForm, documentUploaded: true });
+    toast.success("Document uploaded successfully!");
+  };
+
+  const renderVerificationBadge = () => {
+    if (verificationStatus === "verified") {
+      return (
+        <Badge className="bg-nature text-white gap-1">
+          <BadgeCheck className="w-3.5 h-3.5" />
+          Verified
+        </Badge>
+      );
+    }
+    return null;
+  };
+
+  const renderVerificationStatus = () => {
+    switch (verificationStatus) {
+      case "verified":
+        return null; // Badge is shown in profile header
+      case "pending":
+        return (
+          <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800">
+            <CardContent className="p-4 flex items-center gap-3">
+              <Clock3 className="w-5 h-5 text-amber-600" />
+              <div>
+                <p className="font-medium text-amber-800 dark:text-amber-200">Verification Pending</p>
+                <p className="text-sm text-amber-600 dark:text-amber-400">Your application is under review. This usually takes 3-5 business days.</p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      case "rejected":
+        return (
+          <Card className="border-destructive/50 bg-destructive/10">
+            <CardContent className="p-4 flex items-center gap-3">
+              <XCircle className="w-5 h-5 text-destructive" />
+              <div className="flex-1">
+                <p className="font-medium text-destructive">Verification Rejected</p>
+                <p className="text-sm text-muted-foreground">Your application was not approved. Please ensure you meet all requirements and try again.</p>
+              </div>
+              {isEligible && (
+                <Button size="sm" onClick={handleApplyVerification}>
+                  Reapply
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        );
+      case "not_applied":
+        if (isEligible) {
+          return (
+            <Card className="border-nature/50 bg-nature/5">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-5 h-5 text-nature" />
+                  <div>
+                    <p className="font-medium text-foreground">You're eligible for verification!</p>
+                    <p className="text-sm text-muted-foreground">Get verified to build trust with tourists.</p>
+                  </div>
+                </div>
+                <Button onClick={handleApplyVerification} className="bg-nature hover:bg-nature/90">
+                  <BadgeCheck className="w-4 h-4 mr-1" />
+                  Apply for Verification
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        } else {
+          return (
+            <Card className="border-border">
+              <CardContent className="p-4 space-y-4">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-muted-foreground" />
+                  <p className="font-medium text-foreground">Verification Requirements</p>
+                </div>
+                <p className="text-sm text-muted-foreground">Complete the following to become eligible for verification:</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <RequirementItem
+                    met={eligibility.profileComplete}
+                    label="Profile 100% completed"
+                  />
+                  <RequirementItem
+                    met={eligibility.completedBookings >= eligibility.requiredBookings}
+                    label={`At least ${eligibility.requiredBookings} completed bookings (${eligibility.completedBookings}/${eligibility.requiredBookings})`}
+                  />
+                  <RequirementItem
+                    met={eligibility.averageRating >= eligibility.requiredRating}
+                    label={`Rating of ${eligibility.requiredRating}+ stars (${eligibility.averageRating.toFixed(1)})`}
+                  />
+                  <RequirementItem
+                    met={!eligibility.hasViolations}
+                    label="No active reports or violations"
+                  />
+                  <RequirementItem
+                    met={eligibility.accountAgeDays >= eligibility.requiredAgeDays}
+                    label={`Account active for ${eligibility.requiredAgeDays}+ days (${eligibility.accountAgeDays} days)`}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          );
+        }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <PageBanner showLogo={false}>
@@ -150,6 +317,9 @@ export default function BuddyProfile() {
       <div className="container mx-auto px-6 py-8">
         <div className="max-w-4xl mx-auto space-y-8">
           
+          {/* Verification Status Section */}
+          {renderVerificationStatus()}
+
           {/* Profile Section */}
           {isEditing ? (
             /* Edit Mode */
@@ -266,15 +436,16 @@ export default function BuddyProfile() {
                   {/* Profile Details Grid */}
                   <div className="flex-1 space-y-4">
                     <div className="flex items-start justify-between">
-                      <div>
+                      <div className="flex items-center gap-2">
                         <h2 className="text-2xl font-bold text-foreground">{profile.name}</h2>
-                        <p className="text-muted-foreground">{profile.location}</p>
+                        {renderVerificationBadge()}
                       </div>
                       <Button variant="outline" size="sm" onClick={handleEditClick}>
                         <Edit className="w-4 h-4 mr-1" />
                         Edit Profile
                       </Button>
                     </div>
+                    <p className="text-muted-foreground">{profile.location}</p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
@@ -410,6 +581,99 @@ export default function BuddyProfile() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Verification Application Dialog */}
+      <Dialog open={verificationDialogOpen} onOpenChange={setVerificationDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-nature" />
+              Apply for Verification
+            </DialogTitle>
+            <DialogDescription>
+              Submit your identification details and documents for review.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="idType">ID Type *</Label>
+              <select
+                id="idType"
+                className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                value={verificationForm.idType}
+                onChange={(e) => setVerificationForm({ ...verificationForm, idType: e.target.value })}
+              >
+                <option value="">Select ID type</option>
+                <option value="nric">Malaysian NRIC</option>
+                <option value="passport">Passport</option>
+                <option value="driving">Driving License</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="idNumber">ID Number *</Label>
+              <Input
+                id="idNumber"
+                value={verificationForm.idNumber}
+                onChange={(e) => setVerificationForm({ ...verificationForm, idNumber: e.target.value })}
+                placeholder="Enter your ID number"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Upload Document *</Label>
+              <div 
+                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                  verificationForm.documentUploaded 
+                    ? 'border-nature bg-nature/5' 
+                    : 'border-border hover:border-primary/50'
+                }`}
+                onClick={handleFileUpload}
+              >
+                {verificationForm.documentUploaded ? (
+                  <div className="flex flex-col items-center gap-2 text-nature">
+                    <FileText className="w-8 h-8" />
+                    <span className="text-sm font-medium">Document uploaded</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                    <Upload className="w-8 h-8" />
+                    <span className="text-sm">Click to upload ID document</span>
+                    <span className="text-xs">PNG, JPG or PDF (max 5MB)</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Your documents will be reviewed within 3-5 business days. We'll notify you once the verification is complete.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setVerificationDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmitVerification}
+              className="bg-nature hover:bg-nature/90"
+            >
+              Submit Application
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function RequirementItem({ met, label }: { met: boolean; label: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      {met ? (
+        <CheckCircle2 className="w-4 h-4 text-nature flex-shrink-0" />
+      ) : (
+        <XCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+      )}
+      <span className={`text-sm ${met ? 'text-foreground' : 'text-muted-foreground'}`}>
+        {label}
+      </span>
     </div>
   );
 }
