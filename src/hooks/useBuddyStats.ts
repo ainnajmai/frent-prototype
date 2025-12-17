@@ -12,6 +12,7 @@ export interface BuddyStats {
 export interface RecentPayment {
   id: string;
   touristName: string;
+  touristAvatar: string | null;
   amount: number;
   date: string;
   experience: string;
@@ -98,7 +99,7 @@ export function useRecentPayments() {
       const touristIds = bookings.map((b) => b.tourist_id);
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, full_name")
+        .select("id, full_name, avatar_url")
         .in("id", touristIds);
 
       if (profilesError) throw profilesError;
@@ -131,6 +132,7 @@ export function useRecentPayments() {
         return {
           id: booking.id,
           touristName: profile?.full_name || "Unknown",
+          touristAvatar: profile?.avatar_url || null,
           amount: Number(booking.total_price),
           date: dateStr,
           experience: experience?.name || "Unknown Experience",
