@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
@@ -12,21 +12,34 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, LogOut, Save, Edit, X, Mail, Phone, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 
 const TouristProfile = () => {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { data: profile, isLoading } = useProfile();
+  const updateProfile = useUpdateProfile();
   const [isEditing, setIsEditing] = useState(false);
 
-  const [profile, setProfile] = useState({
-    name: "Sarah Chen",
-    email: "sarah.chen@email.com",
-    phone: "+60 12-345 6789",
-    location: "Kuala Lumpur, Malaysia",
-    bio: "Adventure seeker and photography enthusiast. Love exploring new places and trying local food!",
+  const [editProfile, setEditProfile] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    location: "",
+    bio: "",
   });
 
-  const [editProfile, setEditProfile] = useState({ ...profile });
+  useEffect(() => {
+    if (profile) {
+      setEditProfile({
+        full_name: profile.full_name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        location: profile.location || "",
+        bio: profile.bio || "",
+      });
+    }
+  }, [profile]);
 
   const handleLogout = () => {
     logout();
@@ -34,20 +47,48 @@ const TouristProfile = () => {
   };
 
   const handleEditClick = () => {
-    setEditProfile({ ...profile });
+    if (profile) {
+      setEditProfile({
+        full_name: profile.full_name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        location: profile.location || "",
+        bio: profile.bio || "",
+      });
+    }
     setIsEditing(true);
   };
 
   const handleCancelEdit = () => {
-    setEditProfile({ ...profile });
+    if (profile) {
+      setEditProfile({
+        full_name: profile.full_name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        location: profile.location || "",
+        bio: profile.bio || "",
+      });
+    }
     setIsEditing(false);
   };
 
-  const handleSaveProfile = () => {
-    setProfile({ ...editProfile });
-    setIsEditing(false);
-    toast.success("Profile updated successfully!");
+  const handleSaveProfile = async () => {
+    try {
+      await updateProfile.mutateAsync(editProfile);
+      setIsEditing(false);
+      toast.success("Profile updated successfully!");
+    } catch (error) {
+      toast.error("Failed to update profile. Please try again.");
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading profile...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -81,8 +122,10 @@ const TouristProfile = () => {
                   <div className="flex flex-col items-center gap-4">
                     <div className="relative">
                       <Avatar className="w-32 h-32 border-4 border-primary/20">
-                        <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150" alt="Profile" />
-                        <AvatarFallback className="text-2xl">SC</AvatarFallback>
+                        <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
+                        <AvatarFallback className="text-2xl">
+                          {editProfile.full_name?.charAt(0) || "U"}
+                        </AvatarFallback>
                       </Avatar>
                       <button className="absolute bottom-0 right-0 w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors">
                         <Camera className="w-5 h-5" />
@@ -102,8 +145,8 @@ const TouristProfile = () => {
                       <Label htmlFor="name">Full Name</Label>
                       <Input
                         id="name"
-                        value={editProfile.name}
-                        onChange={(e) => setEditProfile({ ...editProfile, name: e.target.value })}
+                        value={editProfile.full_name}
+                        onChange={(e) => setEditProfile({ ...editProfile, full_name: e.target.value })}
                       />
                     </div>
                     <div className="space-y-2">
@@ -113,6 +156,7 @@ const TouristProfile = () => {
                         type="email"
                         value={editProfile.email}
                         onChange={(e) => setEditProfile({ ...editProfile, email: e.target.value })}
+                        disabled
                       />
                     </div>
                     <div className="space-y-2">
@@ -149,9 +193,13 @@ const TouristProfile = () => {
                   <X className="w-4 h-4 mr-2" />
                   Cancel
                 </Button>
-                <Button onClick={handleSaveProfile} className="flex-1">
+                <Button 
+                  onClick={handleSaveProfile} 
+                  className="flex-1"
+                  disabled={updateProfile.isPending}
+                >
                   <Save className="w-4 h-4 mr-2" />
-                  Save Changes
+                  {updateProfile.isPending ? "Saving..." : "Save Changes"}
                 </Button>
               </div>
             </>
@@ -162,11 +210,15 @@ const TouristProfile = () => {
                 <CardContent className="p-6">
                   <div className="flex flex-col items-center gap-4">
                     <Avatar className="w-32 h-32 border-4 border-primary/20">
-                      <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150" alt="Profile" />
-                      <AvatarFallback className="text-2xl">SC</AvatarFallback>
+                      <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
+                      <AvatarFallback className="text-2xl">
+                        {profile?.full_name?.charAt(0) || "U"}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="text-center">
-                      <h2 className="text-xl font-heading font-bold text-foreground">{profile.name}</h2>
+                      <h2 className="text-xl font-heading font-bold text-foreground">
+                        {profile?.full_name || "No name set"}
+                      </h2>
                       <p className="text-muted-foreground">Tourist</p>
                     </div>
                   </div>
@@ -180,15 +232,15 @@ const TouristProfile = () => {
                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-3 text-foreground">
                     <Mail className="w-5 h-5 text-muted-foreground" />
-                    <span>{profile.email}</span>
+                    <span>{profile?.email || "No email"}</span>
                   </div>
                   <div className="flex items-center gap-3 text-foreground">
                     <Phone className="w-5 h-5 text-muted-foreground" />
-                    <span>{profile.phone}</span>
+                    <span>{profile?.phone || "No phone number"}</span>
                   </div>
                   <div className="flex items-center gap-3 text-foreground">
                     <MapPin className="w-5 h-5 text-muted-foreground" />
-                    <span>{profile.location}</span>
+                    <span>{profile?.location || "No location set"}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -198,7 +250,7 @@ const TouristProfile = () => {
                   <h3 className="text-lg font-heading font-semibold">About Me</h3>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-foreground">{profile.bio}</p>
+                  <p className="text-foreground">{profile?.bio || "No bio yet. Edit your profile to add one!"}</p>
                 </CardContent>
               </Card>
 

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, CheckCircle, Star, TrendingUp, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBuddyStats, useRecentPayments, useWeeklyRevenue } from "@/hooks/useBuddyStats";
 import {
   ChartConfig,
   ChartContainer,
@@ -13,16 +14,6 @@ import {
 } from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
-const weeklyRevenueData = [
-  { day: "Mon", revenue: 380 },
-  { day: "Tue", revenue: 420 },
-  { day: "Wed", revenue: 560 },
-  { day: "Thu", revenue: 340 },
-  { day: "Fri", revenue: 680 },
-  { day: "Sat", revenue: 720 },
-  { day: "Sun", revenue: 450 },
-];
-
 const chartConfig = {
   revenue: {
     label: "Revenue",
@@ -30,17 +21,12 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-const recentPayments = [
-  { id: 1, name: "Sarah Johnson", amount: 185, date: "Today, 2:30 PM", experience: "Island Hopping" },
-  { id: 2, name: "Mike Chen", amount: 220, date: "Today, 10:15 AM", experience: "Photography Tour" },
-  { id: 3, name: "Emma Wilson", amount: 165, date: "Yesterday, 4:45 PM", experience: "Food Tour" },
-  { id: 4, name: "David Lee", amount: 250, date: "Yesterday, 11:00 AM", experience: "Photography Tour" },
-  { id: 5, name: "Anna Garcia", amount: 195, date: "Dec 2, 3:20 PM", experience: "Island Hopping" },
-];
-
 const BuddyDashboard = () => {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { data: stats, isLoading: statsLoading } = useBuddyStats();
+  const { data: recentPayments, isLoading: paymentsLoading } = useRecentPayments();
+  const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue();
 
   const handleLogout = () => {
     logout();
@@ -74,28 +60,36 @@ const BuddyDashboard = () => {
               <CardContent className="p-6 text-center">
                 <DollarSign className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Total Earnings</h3>
-                <p className="text-2xl font-bold text-nature dark:text-nature">RM 24,850</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">
+                  {statsLoading ? "..." : `RM ${stats?.totalEarnings || 0}`}
+                </p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
                 <CheckCircle className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Completed Sessions</h3>
-                <p className="text-2xl font-bold text-nature dark:text-nature">127</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">
+                  {statsLoading ? "..." : stats?.completedSessions || 0}
+                </p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
                 <Star className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Rating</h3>
-                <p className="text-2xl font-bold text-nature dark:text-nature">4.9 ⭐</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">
+                  {statsLoading ? "..." : stats?.rating ? `${stats.rating.toFixed(1)} ⭐` : "No ratings"}
+                </p>
               </CardContent>
             </Card>
             <Card className="shadow-card">
               <CardContent className="p-6 text-center">
                 <TrendingUp className="w-8 h-8 mx-auto mb-2 text-nature dark:text-nature" />
                 <h3 className="font-heading font-semibold text-foreground">Avg. per Session</h3>
-                <p className="text-2xl font-bold text-nature dark:text-nature">RM 196</p>
+                <p className="text-2xl font-bold text-nature dark:text-nature">
+                  {statsLoading ? "..." : `RM ${stats?.averagePerSession || 0}`}
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -106,31 +100,37 @@ const BuddyDashboard = () => {
               <CardTitle className="text-lg font-heading">Weekly Revenue</CardTitle>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={chartConfig} className="h-[200px] w-full">
-                <BarChart data={weeklyRevenueData}>
-                  <XAxis 
-                    dataKey="day" 
-                    tickLine={false} 
-                    axisLine={false}
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                  />
-                  <YAxis 
-                    tickLine={false} 
-                    axisLine={false}
-                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                    tickFormatter={(value) => `RM${value}`}
-                  />
-                  <ChartTooltip 
-                    content={<ChartTooltipContent />}
-                    formatter={(value) => [`RM ${value}`, "Revenue"]}
-                  />
-                  <Bar 
-                    dataKey="revenue" 
-                    fill="hsl(var(--nature))" 
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ChartContainer>
+              {revenueLoading ? (
+                <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                  Loading...
+                </div>
+              ) : (
+                <ChartContainer config={chartConfig} className="h-[200px] w-full">
+                  <BarChart data={weeklyRevenue || []}>
+                    <XAxis 
+                      dataKey="day" 
+                      tickLine={false} 
+                      axisLine={false}
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    />
+                    <YAxis 
+                      tickLine={false} 
+                      axisLine={false}
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickFormatter={(value) => `RM${value}`}
+                    />
+                    <ChartTooltip 
+                      content={<ChartTooltipContent />}
+                      formatter={(value) => [`RM ${value}`, "Revenue"]}
+                    />
+                    <Bar 
+                      dataKey="revenue" 
+                      fill="hsl(var(--nature))" 
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ChartContainer>
+              )}
             </CardContent>
           </Card>
 
@@ -140,26 +140,34 @@ const BuddyDashboard = () => {
               <CardTitle className="text-lg font-heading">Recent Payments</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {recentPayments.map((payment) => (
-                <div 
-                  key={payment.id} 
-                  className="flex items-center justify-between py-3 border-b border-border last:border-0"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                      <User className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground">{payment.name}</p>
-                      <p className="text-sm text-muted-foreground">{payment.experience}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-nature dark:text-nature">+RM {payment.amount}</p>
-                    <p className="text-xs text-muted-foreground">{payment.date}</p>
-                  </div>
+              {paymentsLoading ? (
+                <div className="text-center py-4 text-muted-foreground">Loading...</div>
+              ) : !recentPayments || recentPayments.length === 0 ? (
+                <div className="text-center py-4 text-muted-foreground">
+                  No payments yet. Complete bookings to see your earnings here!
                 </div>
-              ))}
+              ) : (
+                recentPayments.map((payment) => (
+                  <div 
+                    key={payment.id} 
+                    className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                        <User className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground">{payment.touristName}</p>
+                        <p className="text-sm text-muted-foreground">{payment.experience}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-nature dark:text-nature">+RM {payment.amount}</p>
+                      <p className="text-xs text-muted-foreground">{payment.date}</p>
+                    </div>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </div>
