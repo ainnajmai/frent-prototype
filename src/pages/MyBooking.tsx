@@ -99,13 +99,24 @@ const MyBooking = () => {
     setCancelPendingDialog(true);
   };
 
-  const confirmCancelPending = () => {
-    if (bookingToCancel) {
+  const confirmCancelPending = async () => {
+    if (bookingToCancel && user) {
       updateBookingStatus.mutate(
         { bookingId: bookingToCancel.id, status: "cancelled" },
         {
-          onSuccess: () => {
-            toast.success("Booking cancelled successfully");
+          onSuccess: async () => {
+            // Notify buddy about cancellation
+            const buddyUserId = bookingToCancel.buddy_profile?.user_id;
+            if (buddyUserId) {
+              const experienceName = bookingToCancel.experience?.name || "the booking";
+              await supabase.from("messages").insert({
+                sender_id: user.id,
+                receiver_id: buddyUserId,
+                content: `I've cancelled my booking request for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. Sorry for any inconvenience.`,
+                booking_id: bookingToCancel.id,
+              });
+            }
+            toast.success("Booking cancelled successfully. Buddy has been notified.");
             refetch();
           },
         }
@@ -120,13 +131,24 @@ const MyBooking = () => {
     setCancelOngoingDialog(true);
   };
 
-  const confirmCancelOngoing = () => {
-    if (bookingToCancel) {
+  const confirmCancelOngoing = async () => {
+    if (bookingToCancel && user) {
       updateBookingStatus.mutate(
         { bookingId: bookingToCancel.id, status: "cancelled" },
         {
-          onSuccess: () => {
-            toast.success("Trip cancelled successfully");
+          onSuccess: async () => {
+            // Notify buddy about cancellation
+            const buddyUserId = bookingToCancel.buddy_profile?.user_id;
+            if (buddyUserId) {
+              const experienceName = bookingToCancel.experience?.name || "the trip";
+              await supabase.from("messages").insert({
+                sender_id: user.id,
+                receiver_id: buddyUserId,
+                content: `I've cancelled my trip for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. Sorry for the late notice.`,
+                booking_id: bookingToCancel.id,
+              });
+            }
+            toast.success("Trip cancelled. Buddy has been notified.");
             refetch();
           },
         }

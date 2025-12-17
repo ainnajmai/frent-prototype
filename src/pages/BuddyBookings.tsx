@@ -7,21 +7,39 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
+import { supabase } from "@/integrations/supabase/client";
+
+// Helper to format time to HH:MM AM/PM
+const formatTimeDisplay = (time: string) => {
+  if (!time) return "";
+  const parts = time.split(":");
+  if (parts.length >= 2) {
+    const hours = parseInt(parts[0], 10);
+    const minutes = parts[1];
+    const ampm = hours >= 12 ? "PM" : "AM";
+    const displayHours = hours % 12 || 12;
+    return `${displayHours}:${minutes} ${ampm}`;
+  }
+  return time;
+};
 
 type TabType = "pending" | "ongoing" | "completed";
 
 export default function BuddyBookings() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const { data: bookings = [], isLoading, refetch } = useBuddyBookings();
   const updateBookingStatus = useUpdateBookingStatus();
   
   const [activeTab, setActiveTab] = useState<TabType>("pending");
+  const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
+  const [bookingToDecline, setBookingToDecline] = useState<any>(null);
 
   const pending = bookings.filter((b: any) => b.status === "pending");
   const ongoing = bookings.filter((b: any) => b.status === "ongoing");
@@ -44,16 +62,34 @@ export default function BuddyBookings() {
     );
   };
 
-  const handleDecline = (id: string) => {
+  const openDeclineDialog = (booking: any) => {
+    setBookingToDecline(booking);
+    setDeclineDialogOpen(true);
+  };
+
+  const handleDecline = async () => {
+    if (!bookingToDecline || !user) return;
+    
     updateBookingStatus.mutate(
-      { bookingId: id, status: "cancelled" },
+      { bookingId: bookingToDecline.id, status: "cancelled" },
       {
-        onSuccess: () => {
-          toast.info("Booking declined.");
+        onSuccess: async () => {
+          // Send notification message to tourist
+          const experienceName = bookingToDecline.experience?.name || "your booking";
+          await supabase.from("messages").insert({
+            sender_id: user.id,
+            receiver_id: bookingToDecline.tourist_id,
+            content: `Sorry, I had to decline your booking request for "${experienceName}" on ${format(new Date(bookingToDecline.booking_date), "MMM d, yyyy")}. Please feel free to book another time or check out other available services.`,
+            booking_id: bookingToDecline.id,
+          });
+          
+          toast.info("Booking declined. Tourist has been notified.");
           refetch();
         },
       }
     );
+    setDeclineDialogOpen(false);
+    setBookingToDecline(null);
   };
 
   const handleMessage = (touristId: string) => {
@@ -148,7 +184,7 @@ export default function BuddyBookings() {
                 </div>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <Clock className="w-4 h-4" />
-                  <span>{booking.start_time} - {booking.end_time}</span>
+                  <span>{formatTimeDisplay(booking.start_time)} - {formatTimeDisplay(booking.end_time)}</span>
                 </div>
               </div>
 
@@ -172,7 +208,7 @@ export default function BuddyBookings() {
                     <Check className="w-4 h-4 mr-1" />
                     Accept
                   </Button>
-                  <Button onClick={() => handleDecline(booking.id)} variant="outline" className="flex-1" size="sm">
+                  <Button onClick={() => openDeclineDialog(booking)} variant="outline" className="flex-1" size="sm">
                     <X className="w-4 h-4 mr-1" />
                     Decline
                   </Button>
@@ -289,6 +325,24 @@ export default function BuddyBookings() {
           </div>
         )}
       </div>
+
+      {/* Decline Confirmation Dialog */}
+      <AlertDialog open={declineDialogOpen} onOpenChange={setDeclineDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Decline Booking Request</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to decline this booking request? The tourist will be notified about your decision.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setBookingToDecline(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDecline} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Decline
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

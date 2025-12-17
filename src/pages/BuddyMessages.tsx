@@ -15,6 +15,20 @@ import { useConversations, useMessages } from "@/hooks/useMessages";
 import { useProfileById } from "@/hooks/useProfile";
 import { format } from "date-fns";
 
+// Helper to format time to HH:MM AM/PM
+const formatTimeDisplay = (time: string) => {
+  if (!time) return "";
+  const parts = time.split(":");
+  if (parts.length >= 2) {
+    const hours = parseInt(parts[0], 10);
+    const minutes = parts[1];
+    const ampm = hours >= 12 ? "PM" : "AM";
+    const displayHours = hours % 12 || 12;
+    return `${displayHours}:${minutes} ${ampm}`;
+  }
+  return time;
+};
+
 interface GroupedConversation {
   odUserId: string;
   userName: string;
@@ -292,7 +306,7 @@ export default function BuddyMessages() {
                                 </span>
                                 <span className="flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
-                                  {booking.start_time.slice(0, 5)}
+                                  {formatTimeDisplay(booking.start_time)}
                                 </span>
                                 <Badge 
                                   variant={booking.status === "ongoing" ? "default" : "secondary"}
