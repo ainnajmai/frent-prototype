@@ -14,16 +14,428 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bookings: {
+        Row: {
+          booking_date: string
+          buddy_id: string
+          created_at: string
+          end_time: string
+          experience_id: string
+          id: string
+          notes: string | null
+          selected_addons: string[] | null
+          start_time: string
+          status: Database["public"]["Enums"]["booking_status"]
+          total_price: number
+          tourist_id: string
+          updated_at: string
+        }
+        Insert: {
+          booking_date: string
+          buddy_id: string
+          created_at?: string
+          end_time: string
+          experience_id: string
+          id?: string
+          notes?: string | null
+          selected_addons?: string[] | null
+          start_time: string
+          status?: Database["public"]["Enums"]["booking_status"]
+          total_price: number
+          tourist_id: string
+          updated_at?: string
+        }
+        Update: {
+          booking_date?: string
+          buddy_id?: string
+          created_at?: string
+          end_time?: string
+          experience_id?: string
+          id?: string
+          notes?: string | null
+          selected_addons?: string[] | null
+          start_time?: string
+          status?: Database["public"]["Enums"]["booking_status"]
+          total_price?: number
+          tourist_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_buddy_id_fkey"
+            columns: ["buddy_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "experiences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buddy_addons: {
+        Row: {
+          buddy_service_id: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          buddy_service_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          price?: number
+          updated_at?: string
+        }
+        Update: {
+          buddy_service_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buddy_addons_buddy_service_id_fkey"
+            columns: ["buddy_service_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buddy_profiles: {
+        Row: {
+          created_at: string
+          id: string
+          is_verified: boolean | null
+          rating: number | null
+          specialties: string[] | null
+          total_reviews: number | null
+          total_sessions: number | null
+          updated_at: string
+          user_id: string
+          verification_status: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_verified?: boolean | null
+          rating?: number | null
+          specialties?: string[] | null
+          total_reviews?: number | null
+          total_sessions?: number | null
+          updated_at?: string
+          user_id: string
+          verification_status?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_verified?: boolean | null
+          rating?: number | null
+          specialties?: string[] | null
+          total_reviews?: number | null
+          total_sessions?: number | null
+          updated_at?: string
+          user_id?: string
+          verification_status?: string | null
+        }
+        Relationships: []
+      }
+      buddy_schedule: {
+        Row: {
+          buddy_id: string
+          created_at: string
+          day_of_week: number
+          end_time: string
+          id: string
+          is_available: boolean | null
+          start_time: string
+        }
+        Insert: {
+          buddy_id: string
+          created_at?: string
+          day_of_week: number
+          end_time: string
+          id?: string
+          is_available?: boolean | null
+          start_time: string
+        }
+        Update: {
+          buddy_id?: string
+          created_at?: string
+          day_of_week?: number
+          end_time?: string
+          id?: string
+          is_available?: boolean | null
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buddy_schedule_buddy_id_fkey"
+            columns: ["buddy_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buddy_services: {
+        Row: {
+          buddy_id: string
+          created_at: string
+          experience_id: string
+          id: string
+          is_available: boolean | null
+          price_modifier: number | null
+        }
+        Insert: {
+          buddy_id: string
+          created_at?: string
+          experience_id: string
+          id?: string
+          is_available?: boolean | null
+          price_modifier?: number | null
+        }
+        Update: {
+          buddy_id?: string
+          created_at?: string
+          experience_id?: string
+          id?: string
+          is_available?: boolean | null
+          price_modifier?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buddy_services_buddy_id_fkey"
+            columns: ["buddy_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buddy_services_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "experiences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      experiences: {
+        Row: {
+          base_price: number
+          created_at: string
+          description: string | null
+          duration: string | null
+          id: string
+          image_url: string | null
+          name: string
+          tags: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          base_price?: number
+          created_at?: string
+          description?: string | null
+          duration?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          base_price?: number
+          created_at?: string
+          description?: string | null
+          duration?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          booking_id: string | null
+          content: string
+          created_at: string
+          id: string
+          is_read: boolean | null
+          receiver_id: string
+          sender_id: string
+        }
+        Insert: {
+          booking_id?: string | null
+          content: string
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          receiver_id: string
+          sender_id: string
+        }
+        Update: {
+          booking_id?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          receiver_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          location: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          location?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          location?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          booking_id: string
+          buddy_id: string
+          buddy_rating: number
+          buddy_replied_at: string | null
+          buddy_reply: string | null
+          comment: string | null
+          created_at: string
+          id: string
+          tourist_id: string
+          trip_rating: number
+        }
+        Insert: {
+          booking_id: string
+          buddy_id: string
+          buddy_rating: number
+          buddy_replied_at?: string | null
+          buddy_reply?: string | null
+          comment?: string | null
+          created_at?: string
+          id?: string
+          tourist_id: string
+          trip_rating: number
+        }
+        Update: {
+          booking_id?: string
+          buddy_id?: string
+          buddy_rating?: number
+          buddy_replied_at?: string | null
+          buddy_reply?: string | null
+          comment?: string | null
+          created_at?: string
+          id?: string
+          tourist_id?: string
+          trip_rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_buddy_id_fkey"
+            columns: ["buddy_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_buddy_profile_id: { Args: { _user_id: string }; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "tourist" | "buddy"
+      booking_status: "pending" | "ongoing" | "completed" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +562,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["tourist", "buddy"],
+      booking_status: ["pending", "ongoing", "completed", "cancelled"],
+    },
   },
 } as const
