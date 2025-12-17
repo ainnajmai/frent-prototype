@@ -345,6 +345,42 @@ export function useDeleteAddOn() {
   });
 }
 
+export function useDeleteBuddyService() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: { serviceId: string; experienceId: string }) => {
+      // Delete addons first
+      const { error: addonsError } = await supabase
+        .from("buddy_addons")
+        .delete()
+        .eq("buddy_service_id", data.serviceId);
+
+      if (addonsError) throw addonsError;
+
+      // Delete buddy service
+      const { error: serviceError } = await supabase
+        .from("buddy_services")
+        .delete()
+        .eq("id", data.serviceId);
+
+      if (serviceError) throw serviceError;
+
+      // Delete experience
+      const { error: expError } = await supabase
+        .from("experiences")
+        .delete()
+        .eq("id", data.experienceId);
+
+      if (expError) throw expError;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-buddy-services"] });
+      queryClient.invalidateQueries({ queryKey: ["available-services"] });
+    },
+  });
+}
+
 // Hook to get all available services from all buddies for the explore page
 export function useAvailableServices() {
   return useQuery({

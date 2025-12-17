@@ -101,11 +101,19 @@ const MyBooking = () => {
   };
 
   const confirmCancelOngoing = () => {
+    if (bookingToCancel) {
+      updateBookingStatus.mutate(
+        { bookingId: bookingToCancel.id, status: "cancelled" },
+        {
+          onSuccess: () => {
+            toast.success("Trip cancelled successfully");
+            refetch();
+          },
+        }
+      );
+    }
     setCancelOngoingDialog(false);
-    localStorage.setItem("cancellationFee", "50");
-    localStorage.setItem("cancellationBookingId", bookingToCancel?.id || "");
-    toast.info("Redirecting to payment for cancellation fee...");
-    setTimeout(() => navigate("/payment?type=cancellation"), 500);
+    setBookingToCancel(null);
   };
 
   const openEditDialog = (booking: any) => {
@@ -465,14 +473,29 @@ const MyBooking = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel Trip</AlertDialogTitle>
+            {bookingToCancel && (
+              <div className="flex items-center gap-3 py-3 border-b border-border mb-3">
+                <Avatar className="w-10 h-10">
+                  <AvatarImage src={bookingToCancel.buddy_profiles?.profiles?.avatar_url || undefined} />
+                  <AvatarFallback>{(bookingToCancel.buddy_profiles?.profiles?.full_name || "B").charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-medium text-foreground">{bookingToCancel.buddy_profiles?.profiles?.full_name || "Buddy"}</p>
+                  <p className="text-sm text-muted-foreground">{bookingToCancel.experiences?.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")} • {bookingToCancel.start_time} – {bookingToCancel.end_time}
+                  </p>
+                </div>
+              </div>
+            )}
             <AlertDialogDescription>
-              There will be a cancellation fee if this trip is canceled. Proceed?
+              Are you sure you want to cancel this trip?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>No</AlertDialogCancel>
             <AlertDialogAction onClick={confirmCancelOngoing} className="bg-destructive hover:bg-destructive/90">
-              Yes
+              Yes, Cancel Trip
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -23,6 +23,8 @@ import {
   useMyBuddyServices, 
   useCreateBuddyService, 
   useUpdateBuddyService,
+  useUploadServiceImage,
+  useDeleteBuddyService,
   useCreateAddOn,
   useUpdateAddOn,
   useDeleteAddOn,
@@ -55,9 +57,12 @@ export default function BuddyProfile() {
   const { data: stats } = useBuddyStats();
   const createService = useCreateBuddyService();
   const updateService = useUpdateBuddyService();
+  const uploadServiceImage = useUploadServiceImage();
+  const deleteService = useDeleteBuddyService();
   const createAddOn = useCreateAddOn();
   const updateAddOn = useUpdateAddOn();
   const deleteAddOn = useDeleteAddOn();
+  const serviceImageInputRef = useRef<HTMLInputElement>(null);
 
   // Get buddy profile id for reviews
   const buddyProfileId = services && services.length > 0 ? services[0].buddy_id : undefined;
@@ -109,7 +114,9 @@ export default function BuddyProfile() {
     description: "",
     duration: "",
     price: 0,
+    image_url: "",
   });
+  const [serviceImagePreview, setServiceImagePreview] = useState<string | null>(null);
 
   // Add-on dialog state
   const [addOnDialogOpen, setAddOnDialogOpen] = useState(false);
@@ -198,7 +205,8 @@ export default function BuddyProfile() {
 
   const openAddService = () => {
     setEditingService(null);
-    setServiceForm({ name: "", description: "", duration: "", price: 0 });
+    setServiceForm({ name: "", description: "", duration: "", price: 0, image_url: "" });
+    setServiceImagePreview(null);
     setServiceDialogOpen(true);
   };
 
@@ -209,8 +217,53 @@ export default function BuddyProfile() {
       description: service.experience?.description || "",
       duration: service.experience?.duration || "",
       price: service.experience?.base_price || 0,
+      image_url: service.experience?.image_url || "",
     });
+    setServiceImagePreview(service.experience?.image_url || null);
     setServiceDialogOpen(true);
+  };
+
+  const handleServiceImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error("Please select an image file");
+      return;
+    }
+
+    // Show preview immediately
+    const reader = new FileReader();
+    reader.onload = (e) => setServiceImagePreview(e.target?.result as string);
+    reader.readAsDataURL(file);
+
+    // If editing, upload immediately
+    if (editingService) {
+      try {
+        const url = await uploadServiceImage.mutateAsync({
+          file,
+          experienceId: editingService.experience_id,
+        });
+        setServiceForm({ ...serviceForm, image_url: url });
+        toast.success("Image uploaded!");
+      } catch (error) {
+        toast.error("Failed to upload image");
+      }
+    }
+  };
+
+  const handleDeleteService = async (service: BuddyService) => {
+    if (!confirm("Are you sure you want to delete this service? This action cannot be undone.")) return;
+    
+    try {
+      await deleteService.mutateAsync({
+        serviceId: service.id,
+        experienceId: service.experience_id,
+      });
+      toast.success("Service deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete service");
+    }
   };
 
   const handleSaveService = async () => {
@@ -653,18 +706,37 @@ export default function BuddyProfile() {
                   <Card key={service.id} className="shadow-card">
                     <CardContent className="p-5 space-y-4">
                       <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-lg text-foreground">{service.experience?.name}</h4>
-                          <p className="text-sm text-muted-foreground mt-1">{service.experience?.description || "No description"}</p>
+                        <div className="flex gap-4">
+                          {service.experience?.image_url && (
+                            <img 
+                              src={service.experience.image_url} 
+                              alt={service.experience?.name}
+                              className="w-20 h-20 rounded-lg object-cover"
+                            />
+                          )}
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-lg text-foreground">{service.experience?.name}</h4>
+                            <p className="text-sm text-muted-foreground mt-1">{service.experience?.description || "No description"}</p>
+                          </div>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => openEditService(service)}
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => openEditService(service)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            onClick={() => handleDeleteService(service)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                       
                       <div className="flex items-center gap-6 text-sm">
@@ -829,6 +901,43 @@ export default function BuddyProfile() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            {/* Image Upload */}
+            <div className="space-y-2">
+              <Label>Service Image</Label>
+              <div 
+                className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary/50 transition-colors"
+                onClick={() => serviceImageInputRef.current?.click()}
+              >
+                <input
+                  type="file"
+                  ref={serviceImageInputRef}
+                  onChange={handleServiceImageChange}
+                  accept="image/*"
+                  className="hidden"
+                />
+                {serviceImagePreview ? (
+                  <div className="relative">
+                    <img 
+                      src={serviceImagePreview} 
+                      alt="Service preview" 
+                      className="w-full h-32 object-cover rounded-lg"
+                    />
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
+                      <Camera className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-2 py-4 text-muted-foreground">
+                    <Camera className="w-8 h-8" />
+                    <span className="text-sm">Click to upload service image</span>
+                  </div>
+                )}
+              </div>
+              {uploadServiceImage.isPending && (
+                <p className="text-sm text-muted-foreground">Uploading...</p>
+              )}
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="serviceName">Service Name</Label>
               <Input
