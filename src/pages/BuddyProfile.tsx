@@ -115,6 +115,8 @@ export default function BuddyProfile() {
     duration: "",
     price: 0,
     image_url: "",
+    location: "",
+    tags: [] as string[],
   });
   const [serviceTimeSlots, setServiceTimeSlots] = useState<{ start: string; end: string }[]>([]);
   const [serviceImagePreview, setServiceImagePreview] = useState<string | null>(null);
@@ -206,7 +208,7 @@ export default function BuddyProfile() {
 
   const openAddService = () => {
     setEditingService(null);
-    setServiceForm({ name: "", description: "", duration: "", price: 0, image_url: "" });
+    setServiceForm({ name: "", description: "", duration: "", price: 0, image_url: "", location: "", tags: [] });
     setServiceTimeSlots([]);
     setServiceImagePreview(null);
     setServiceDialogOpen(true);
@@ -220,6 +222,8 @@ export default function BuddyProfile() {
       duration: service.experience?.duration || "",
       price: service.experience?.base_price || 0,
       image_url: service.experience?.image_url || "",
+      location: (service.experience as any)?.location || "",
+      tags: (service.experience as any)?.tags || [],
     });
     setServiceTimeSlots(service.time_slots || []);
     setServiceImagePreview(service.experience?.image_url || null);
@@ -299,6 +303,8 @@ export default function BuddyProfile() {
           duration: serviceForm.duration,
           price: serviceForm.price,
           time_slots: serviceTimeSlots,
+          location: serviceForm.location,
+          tags: serviceForm.tags,
         });
         toast.success("Service updated successfully!");
       } else {
@@ -307,6 +313,8 @@ export default function BuddyProfile() {
           description: serviceForm.description,
           duration: serviceForm.duration,
           price: serviceForm.price,
+          location: serviceForm.location,
+          tags: serviceForm.tags,
         });
         toast.success("Service added successfully!");
       }
@@ -972,6 +980,24 @@ export default function BuddyProfile() {
                 value={serviceForm.description}
                 onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
                 placeholder="Describe your service..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="serviceLocation">Location</Label>
+              <Input
+                id="serviceLocation"
+                value={serviceForm.location}
+                onChange={(e) => setServiceForm({ ...serviceForm, location: e.target.value })}
+                placeholder="e.g., Kota Kinabalu, Sabah"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="serviceTags">Tags (comma-separated)</Label>
+              <Input
+                id="serviceTags"
+                value={serviceForm.tags.join(", ")}
+                onChange={(e) => setServiceForm({ ...serviceForm, tags: e.target.value.split(",").map(t => t.trim()).filter(Boolean) })}
+                placeholder="e.g., adventure, photography, nature"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">

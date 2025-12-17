@@ -277,6 +277,7 @@ export type Database = {
           duration: string | null
           id: string
           image_url: string | null
+          location: string | null
           name: string
           tags: string[] | null
           updated_at: string
@@ -288,6 +289,7 @@ export type Database = {
           duration?: string | null
           id?: string
           image_url?: string | null
+          location?: string | null
           name: string
           tags?: string[] | null
           updated_at?: string
@@ -299,6 +301,7 @@ export type Database = {
           duration?: string | null
           id?: string
           image_url?: string | null
+          location?: string | null
           name?: string
           tags?: string[] | null
           updated_at?: string

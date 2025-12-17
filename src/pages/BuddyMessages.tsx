@@ -118,9 +118,9 @@ export default function BuddyMessages() {
       messageMap.get(bookingId)!.push(msg);
     }
     
-    // Sort bookings by date (most recent first)
+    // Sort bookings by date (ascending - oldest first, newest at bottom)
     const sortedBookings = [...userBookings].sort((a, b) => 
-      new Date(b.booking_date).getTime() - new Date(a.booking_date).getTime()
+      new Date(a.booking_date).getTime() - new Date(b.booking_date).getTime()
     );
     
     return sortedBookings.map(booking => ({
@@ -314,12 +314,12 @@ export default function BuddyMessages() {
             </Card>
 
             {/* Chat Area */}
-            <Card className="shadow-card lg:col-span-2 flex flex-col">
+            <Card className="shadow-card lg:col-span-2 flex flex-col h-[calc(100vh-280px)]">
               {hasSelectedUser ? (
                 <>
                   {/* Chat Header with User Info */}
-                  <div className="p-4 border-b border-border">
-                    <div className="flex items-center gap-3 mb-3">
+                  <div className="p-4 border-b border-border flex-shrink-0">
+                    <div className="flex items-center gap-3">
                       <Avatar className="w-10 h-10">
                         <AvatarImage src={selectedUserInfo.avatar || undefined} />
                         <AvatarFallback className="bg-secondary">
@@ -331,62 +331,32 @@ export default function BuddyMessages() {
                         <p className="text-xs text-muted-foreground">Tourist</p>
                       </div>
                     </div>
-
-                    {/* Bookings Summary - Grouped by Service */}
-                    {userBookings.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Booking Requests</p>
-                        <div className="flex flex-wrap gap-2">
-                          {userBookings.map((booking) => (
-                            <button
-                              key={booking.id}
-                              onClick={() => setSelectedBookingId(booking.id)}
-                              className={`text-left p-3 rounded-lg border transition-all ${
-                                selectedBookingId === booking.id || (!selectedBookingId && booking.id === userBookings[0]?.id)
-                                  ? "border-primary bg-primary/5"
-                                  : "border-border bg-muted/30 hover:border-primary/50"
-                              }`}
-                            >
-                              <p className="font-medium text-sm text-foreground">{booking.experience_name}</p>
-                              <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="w-3 h-3" />
-                                  {format(new Date(booking.booking_date), "MMM d")}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  {formatTimeDisplay(booking.start_time)}
-                                </span>
-                                <Badge 
-                                  variant={booking.status === "ongoing" ? "default" : "secondary"}
-                                  className={`text-xs py-0 ${getStatusColor(booking.status)}`}
-                                >
-                                  {booking.status}
-                                </Badge>
-                              </div>
-                              <p className="text-sm font-semibold text-nature mt-1">RM {booking.total_price}</p>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   {/* Messages - Grouped by Trip */}
-                  <ScrollArea className="flex-1 p-4">
-                    <div className="space-y-2">
+                  <ScrollArea className="flex-1 min-h-0">
+                    <div className="p-4 space-y-2">
                       {bookingsWithMessages.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
                           <p>No messages yet. Start the conversation!</p>
                         </div>
                       ) : (
                         <>
-                          {bookingsWithMessages.map(({ booking, messages: msgs }) => (
+                          {bookingsWithMessages.map(({ booking, messages: msgs }) => {
+                            const isSelected = selectedBookingId === booking.id || (!selectedBookingId && booking.id === userBookings[0]?.id);
+                            return (
                             <div key={booking.id}>
                               {/* Trip separator - always shown */}
-                              <div className="flex items-center gap-2 my-4">
-                                <Separator className="flex-1" />
-                                <div className="px-4 py-2 bg-muted rounded-lg text-xs text-muted-foreground flex items-center gap-2 flex-shrink-0">
+                              <div 
+                                className={`flex items-center gap-2 my-4 cursor-pointer transition-all ${isSelected ? "scale-[1.02]" : ""}`}
+                                onClick={() => setSelectedBookingId(booking.id)}
+                              >
+                                <Separator className={`flex-1 ${isSelected ? "bg-primary" : ""}`} />
+                                <div className={`px-4 py-2 rounded-lg text-xs flex items-center gap-2 flex-shrink-0 transition-all ${
+                                  isSelected 
+                                    ? "bg-primary/20 border-2 border-primary text-foreground ring-2 ring-primary/20" 
+                                    : "bg-muted text-muted-foreground hover:bg-muted/80"
+                                }`}>
                                   <span className="font-semibold text-foreground">{booking.experience_name}</span>
                                   <span>•</span>
                                   <Calendar className="w-3 h-3" />
@@ -401,7 +371,7 @@ export default function BuddyMessages() {
                                     {booking.status}
                                   </Badge>
                                 </div>
-                                <Separator className="flex-1" />
+                                <Separator className={`flex-1 ${isSelected ? "bg-primary" : ""}`} />
                               </div>
                               
                               {/* Messages for this trip */}
@@ -435,7 +405,8 @@ export default function BuddyMessages() {
                                 ))
                               )}
                             </div>
-                          ))}
+                          )})}
+
                         </>
                       )}
                       <div ref={messagesEndRef} />
