@@ -156,16 +156,24 @@ export function useWeeklyRevenue() {
         .eq("user_id", user.id)
         .single();
 
+      // Generate last 7 days with actual dates
+      const today = new Date();
+      const last7Days: { day: string; date: string; revenue: number }[] = [];
+      
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
+        const dateStr = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        last7Days.push({ 
+          day: `${dayName} ${dateStr}`, 
+          date: date.toISOString().split("T")[0],
+          revenue: 0 
+        });
+      }
+
       if (profileError || !buddyProfile) {
-        return [
-          { day: "Mon", revenue: 0 },
-          { day: "Tue", revenue: 0 },
-          { day: "Wed", revenue: 0 },
-          { day: "Thu", revenue: 0 },
-          { day: "Fri", revenue: 0 },
-          { day: "Sat", revenue: 0 },
-          { day: "Sun", revenue: 0 },
-        ];
+        return last7Days;
       }
 
       // Get bookings from the last 7 days
@@ -181,26 +189,15 @@ export function useWeeklyRevenue() {
 
       if (bookingsError) throw bookingsError;
 
-      // Group by day
-      const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      const revenueByDay: Record<string, number> = {};
-      dayNames.forEach((day) => (revenueByDay[day] = 0));
-
+      // Add revenue to matching days
       bookings?.forEach((booking) => {
-        const date = new Date(booking.booking_date);
-        const dayName = dayNames[date.getDay()];
-        revenueByDay[dayName] += Number(booking.total_price);
+        const dayEntry = last7Days.find((d) => d.date === booking.booking_date);
+        if (dayEntry) {
+          dayEntry.revenue += Number(booking.total_price);
+        }
       });
 
-      return [
-        { day: "Mon", revenue: revenueByDay["Mon"] },
-        { day: "Tue", revenue: revenueByDay["Tue"] },
-        { day: "Wed", revenue: revenueByDay["Wed"] },
-        { day: "Thu", revenue: revenueByDay["Thu"] },
-        { day: "Fri", revenue: revenueByDay["Fri"] },
-        { day: "Sat", revenue: revenueByDay["Sat"] },
-        { day: "Sun", revenue: revenueByDay["Sun"] },
-      ];
+      return last7Days;
     },
     enabled: !!user?.id,
   });

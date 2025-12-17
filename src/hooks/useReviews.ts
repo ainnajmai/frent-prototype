@@ -112,6 +112,40 @@ export const useCreateReview = () => {
 
       return data;
     },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["buddy-reviews", variables.buddy_id] });
+      queryClient.invalidateQueries({ queryKey: ["tourist-bookings"] });
+      return data;
+    },
+  });
+};
+
+export const useUpdateReview = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (review: {
+      review_id: string;
+      buddy_id: string;
+      trip_rating: number;
+      buddy_rating: number;
+      comment?: string;
+    }) => {
+      const { data, error } = await supabase
+        .from("reviews")
+        .update({
+          trip_rating: review.trip_rating,
+          buddy_rating: review.buddy_rating,
+          comment: review.comment || null,
+        })
+        .eq("id", review.review_id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      return data;
+    },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["buddy-reviews", variables.buddy_id] });
       queryClient.invalidateQueries({ queryKey: ["tourist-bookings"] });

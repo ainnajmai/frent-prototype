@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { useTouristBookings, useUpdateBookingStatus, useUpdateBooking } from "@/hooks/useBookings";
-import { useCreateReview } from "@/hooks/useReviews";
+import { useCreateReview, useUpdateReview } from "@/hooks/useReviews";
 import { useBuddyServices } from "@/hooks/useBuddyServices";
 
 const startTimeSlots = [
@@ -42,6 +42,7 @@ const MyBooking = () => {
   const updateBookingStatus = useUpdateBookingStatus();
   const updateBooking = useUpdateBooking();
   const createReview = useCreateReview();
+  const updateReview = useUpdateReview();
 
   // Edit booking states
   const [editingBooking, setEditingBooking] = useState<any | null>(null);
@@ -59,6 +60,8 @@ const MyBooking = () => {
   // Rating dialog states
   const [ratingDialogOpen, setRatingDialogOpen] = useState(false);
   const [bookingToRate, setBookingToRate] = useState<any | null>(null);
+  const [isEditingReview, setIsEditingReview] = useState(false);
+  const [existingReviewId, setExistingReviewId] = useState<string | null>(null);
   const [tripRating, setTripRating] = useState(0);
   const [buddyRating, setBuddyRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
@@ -158,11 +161,22 @@ const MyBooking = () => {
     }
   };
 
-  const openRatingDialog = (booking: any) => {
+  const openRatingDialog = (booking: any, isEdit: boolean = false) => {
     setBookingToRate(booking);
-    setTripRating(0);
-    setBuddyRating(0);
-    setReviewText("");
+    setIsEditingReview(isEdit);
+    
+    if (isEdit && booking.reviews && booking.reviews.length > 0) {
+      const existingReview = booking.reviews[0];
+      setExistingReviewId(existingReview.id);
+      setTripRating(existingReview.trip_rating);
+      setBuddyRating(existingReview.buddy_rating);
+      setReviewText(existingReview.comment || "");
+    } else {
+      setExistingReviewId(null);
+      setTripRating(0);
+      setBuddyRating(0);
+      setReviewText("");
+    }
     setRatingDialogOpen(true);
   };
 
@@ -173,24 +187,46 @@ const MyBooking = () => {
     }
 
     if (bookingToRate && user) {
-      createReview.mutate(
-        {
-          booking_id: bookingToRate.id,
-          buddy_id: bookingToRate.buddy_id,
-          trip_rating: tripRating,
-          buddy_rating: buddyRating,
-          comment: reviewText || undefined,
-        },
-        {
-          onSuccess: () => {
-            toast.success("Thank you for your review!");
-            refetch();
+      if (isEditingReview && existingReviewId) {
+        updateReview.mutate(
+          {
+            review_id: existingReviewId,
+            buddy_id: bookingToRate.buddy_id,
+            trip_rating: tripRating,
+            buddy_rating: buddyRating,
+            comment: reviewText || undefined,
           },
-        }
-      );
+          {
+            onSuccess: () => {
+              toast.success("Review updated successfully!");
+              setRatingDialogOpen(false);
+              setBookingToRate(null);
+              setIsEditingReview(false);
+              setExistingReviewId(null);
+              refetch();
+            },
+          }
+        );
+      } else {
+        createReview.mutate(
+          {
+            booking_id: bookingToRate.id,
+            buddy_id: bookingToRate.buddy_id,
+            trip_rating: tripRating,
+            buddy_rating: buddyRating,
+            comment: reviewText || undefined,
+          },
+          {
+            onSuccess: () => {
+              toast.success("Thank you for your review!");
+              setRatingDialogOpen(false);
+              setBookingToRate(null);
+              refetch();
+            },
+          }
+        );
+      }
     }
-    setRatingDialogOpen(false);
-    setBookingToRate(null);
   };
 
   const getStatusBadge = (status: string) => {
@@ -326,16 +362,27 @@ const MyBooking = () => {
                     </div>
                   )}
 
-                  {showRating && !hasReview && (
+                  {showRating && (
                     <div className="flex gap-3 mt-4">
-                      <Button
-                        size="sm"
-                        onClick={() => openRatingDialog(booking)}
-                        className="bg-nature hover:bg-nature/90"
-                      >
-                        <Star className="w-4 h-4 mr-2" />
-                        Rate Trip
-                      </Button>
+                      {hasReview ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openRatingDialog(booking, true)}
+                        >
+                          <Edit className="w-4 h-4 mr-2" />
+                          Edit Review
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() => openRatingDialog(booking, false)}
+                          className="bg-nature hover:bg-nature/90"
+                        >
+                          <Star className="w-4 h-4 mr-2" />
+                          Rate Trip
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -513,20 +560,28 @@ const MyBooking = () => {
       <Dialog open={ratingDialogOpen} onOpenChange={setRatingDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Rate Your Experience</DialogTitle>
+            <DialogTitle>{isEditingReview ? "Edit Your Review" : "Rate Your Experience"}</DialogTitle>
             <DialogDescription>
-              Share your feedback about this trip and your buddy
+              {isEditingReview ? "Update your feedback about this trip" : "Share your feedback about this trip and your buddy"}
             </DialogDescription>
           </DialogHeader>
 
           {bookingToRate && (
             <div className="space-y-6">
               <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/50">
-                <div className="w-16 h-16 rounded-lg bg-muted" />
+                {bookingToRate.experience?.image_url ? (
+                  <img 
+                    src={bookingToRate.experience.image_url} 
+                    alt={bookingToRate.experience?.name}
+                    className="w-16 h-16 rounded-lg object-cover"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-lg bg-muted" />
+                )}
                 <div>
-                  <h4 className="font-semibold text-foreground">{bookingToRate.experiences?.name}</h4>
+                  <h4 className="font-semibold text-foreground">{bookingToRate.experience?.name}</h4>
                   <p className="text-sm text-muted-foreground">
-                    with {bookingToRate.buddy_profiles?.profiles?.full_name}
+                    with {bookingToRate.buddy_profile?.profile?.full_name}
                   </p>
                 </div>
               </div>
@@ -596,8 +651,12 @@ const MyBooking = () => {
             <Button variant="outline" onClick={() => setRatingDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSubmitRating} className="bg-nature hover:bg-nature/90">
-              Submit Review
+            <Button 
+              onClick={handleSubmitRating} 
+              className="bg-nature hover:bg-nature/90"
+              disabled={createReview.isPending || updateReview.isPending}
+            >
+              {isEditingReview ? "Update Review" : "Submit Review"}
             </Button>
           </DialogFooter>
         </DialogContent>
