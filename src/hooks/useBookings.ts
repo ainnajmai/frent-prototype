@@ -82,6 +82,18 @@ export const useTouristBookings = () => {
         .select("*")
         .in("booking_id", bookingIds);
 
+      // Fetch all addons to get names for selected_addons
+      const allAddonIds = bookings.flatMap((b) => b.selected_addons || []).filter(Boolean);
+      let addonsData: any[] = [];
+      if (allAddonIds.length > 0) {
+        const { data: addons } = await supabase
+          .from("buddy_addons")
+          .select("id, name, price, description")
+          .in("id", allAddonIds);
+        addonsData = addons || [];
+      }
+      const addonMap = new Map(addonsData.map((a) => [a.id, a]));
+
       // Create lookup maps
       const experienceMap = new Map(experiences?.map((e) => [e.id, e]) || []);
       const buddyMap = new Map(buddyProfiles?.map((bp) => [bp.id, bp]) || []);
@@ -91,6 +103,9 @@ export const useTouristBookings = () => {
       return bookings.map((b) => {
         const buddy = buddyMap.get(b.buddy_id);
         const review = reviewMap.get(b.id);
+        const selectedAddonDetails = (b.selected_addons || [])
+          .map((id: string) => addonMap.get(id))
+          .filter(Boolean);
         return {
           ...b,
           experience: experienceMap.get(b.experience_id),
@@ -101,6 +116,7 @@ export const useTouristBookings = () => {
               }
             : undefined,
           reviews: review ? [review] : [],
+          addons: selectedAddonDetails,
         };
       }) as Booking[];
     },

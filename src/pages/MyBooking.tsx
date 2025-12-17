@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { PageBanner } from "@/components/PageBanner";
@@ -17,20 +17,35 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save } from "lucide-react";
+import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { useTouristBookings, useUpdateBookingStatus, useUpdateBooking } from "@/hooks/useBookings";
 import { useCreateReview, useUpdateReview } from "@/hooks/useReviews";
-import { useBuddyServices } from "@/hooks/useBuddyServices";
+import { supabase } from "@/integrations/supabase/client";
 
-const startTimeSlots = [
+// Helper to format time to HH:MM (remove seconds)
+const formatTimeDisplay = (time: string) => {
+  if (!time) return "";
+  // Handle HH:MM:SS format
+  const parts = time.split(":");
+  if (parts.length >= 2) {
+    const hours = parseInt(parts[0], 10);
+    const minutes = parts[1];
+    const ampm = hours >= 12 ? "PM" : "AM";
+    const displayHours = hours % 12 || 12;
+    return `${displayHours}:${minutes} ${ampm}`;
+  }
+  return time;
+};
+
+const defaultStartTimeSlots = [
   "6:00 AM", "7:00 AM", "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM",
   "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM"
 ];
 
-const endTimeSlots = [
+const defaultEndTimeSlots = [
   "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM",
   "4:00 PM", "5:00 PM", "6:00 PM", "7:00 PM", "8:00 PM", "9:00 PM"
 ];
@@ -51,6 +66,8 @@ const MyBooking = () => {
   const [editStartTime, setEditStartTime] = useState("");
   const [editEndTime, setEditEndTime] = useState("");
   const [editSelectedAddons, setEditSelectedAddons] = useState<string[]>([]);
+  const [availableAddons, setAvailableAddons] = useState<any[]>([]);
+  const [serviceTimeSlots, setServiceTimeSlots] = useState<any[]>([]);
 
   // Cancel confirmation states
   const [cancelPendingDialog, setCancelPendingDialog] = useState(false);
@@ -119,12 +136,65 @@ const MyBooking = () => {
     setBookingToCancel(null);
   };
 
-  const openEditDialog = (booking: any) => {
+  const openEditDialog = async (booking: any) => {
     setEditingBooking(booking);
     setEditDate(new Date(booking.booking_date));
-    setEditStartTime(booking.start_time);
-    setEditEndTime(booking.end_time);
+    
+    // Convert stored time (HH:MM:SS) to display format
+    const startTimeDisplay = formatTimeDisplay(booking.start_time);
+    const endTimeDisplay = formatTimeDisplay(booking.end_time);
+    setEditStartTime(startTimeDisplay);
+    setEditEndTime(endTimeDisplay);
     setEditSelectedAddons(booking.selected_addons || []);
+    
+    // Fetch buddy's service time slots and addons
+    try {
+      const { data: serviceData } = await supabase
+        .from("buddy_services")
+        .select("time_slots")
+        .eq("buddy_id", booking.buddy_id)
+        .eq("experience_id", booking.experience_id)
+        .maybeSingle();
+      
+      if (serviceData?.time_slots && Array.isArray(serviceData.time_slots)) {
+        setServiceTimeSlots(serviceData.time_slots);
+      } else {
+        setServiceTimeSlots([]);
+      }
+      
+      // Fetch available addons for this service
+      const { data: addonsData } = await supabase
+        .from("buddy_addons")
+        .select("*")
+        .eq("buddy_service_id", booking.service_id || "");
+      
+      // Also try fetching by buddy_id if service_id not available
+      if (!addonsData || addonsData.length === 0) {
+        const { data: servicesData } = await supabase
+          .from("buddy_services")
+          .select("id")
+          .eq("buddy_id", booking.buddy_id)
+          .eq("experience_id", booking.experience_id)
+          .maybeSingle();
+        
+        if (servicesData?.id) {
+          const { data: addonsFromService } = await supabase
+            .from("buddy_addons")
+            .select("*")
+            .eq("buddy_service_id", servicesData.id);
+          setAvailableAddons(addonsFromService || []);
+        } else {
+          setAvailableAddons([]);
+        }
+      } else {
+        setAvailableAddons(addonsData);
+      }
+    } catch (error) {
+      console.error("Error fetching service data:", error);
+      setServiceTimeSlots([]);
+      setAvailableAddons([]);
+    }
+    
     setEditDialogOpen(true);
   };
 
@@ -288,9 +358,22 @@ const MyBooking = () => {
                     </span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-4 h-4" />
-                      {booking.start_time} – {booking.end_time}
+                      {formatTimeDisplay(booking.start_time)} – {formatTimeDisplay(booking.end_time)}
                     </span>
                   </div>
+                  
+                  {/* Show Add-ons */}
+                  {booking.addons && booking.addons.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      <span className="text-sm text-muted-foreground">Add-ons:</span>
+                      {booking.addons.map((addon: any) => (
+                        <Badge key={addon.id} variant="secondary" className="text-xs">
+                          <Plus className="w-3 h-3 mr-1" />
+                          {addon.name} (+RM {addon.price})
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-3 mt-4">
                     <Avatar className="w-10 h-10">
@@ -538,7 +621,7 @@ const MyBooking = () => {
                   <p className="font-medium text-foreground">{bookingToCancel.buddy_profile?.profile?.full_name || "Buddy"}</p>
                   <p className="text-sm text-muted-foreground">{bookingToCancel.experience?.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")} • {bookingToCancel.start_time} – {bookingToCancel.end_time}
+                    {format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")} • {formatTimeDisplay(bookingToCancel.start_time)} – {formatTimeDisplay(bookingToCancel.end_time)}
                   </p>
                 </div>
               </div>
@@ -664,7 +747,7 @@ const MyBooking = () => {
 
       {/* Edit Booking Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Booking</DialogTitle>
             <DialogDescription>Update your booking details</DialogDescription>
@@ -693,7 +776,15 @@ const MyBooking = () => {
                   <Select value={editStartTime} onValueChange={setEditStartTime}>
                     <SelectTrigger><SelectValue placeholder="Start" /></SelectTrigger>
                     <SelectContent>
-                      {startTimeSlots.map((time) => (<SelectItem key={time} value={time}>{time}</SelectItem>))}
+                      {serviceTimeSlots.length > 0 ? (
+                        serviceTimeSlots.map((slot: any, index: number) => (
+                          <SelectItem key={index} value={slot.start}>{slot.start}</SelectItem>
+                        ))
+                      ) : (
+                        defaultStartTimeSlots.map((time) => (
+                          <SelectItem key={time} value={time}>{time}</SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -702,11 +793,55 @@ const MyBooking = () => {
                   <Select value={editEndTime} onValueChange={setEditEndTime}>
                     <SelectTrigger><SelectValue placeholder="End" /></SelectTrigger>
                     <SelectContent>
-                      {endTimeSlots.map((time) => (<SelectItem key={time} value={time}>{time}</SelectItem>))}
+                      {serviceTimeSlots.length > 0 ? (
+                        serviceTimeSlots.map((slot: any, index: number) => (
+                          <SelectItem key={index} value={slot.end}>{slot.end}</SelectItem>
+                        ))
+                      ) : (
+                        defaultEndTimeSlots.map((time) => (
+                          <SelectItem key={time} value={time}>{time}</SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
               </div>
+
+              {/* Add-ons Selection */}
+              {availableAddons.length > 0 && (
+                <div className="space-y-3">
+                  <Label>Add-ons</Label>
+                  <div className="space-y-2">
+                    {availableAddons.map((addon) => (
+                      <div key={addon.id} className="flex items-center space-x-3 p-3 rounded-lg border border-border bg-muted/30">
+                        <Checkbox
+                          id={`edit-addon-${addon.id}`}
+                          checked={editSelectedAddons.includes(addon.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setEditSelectedAddons([...editSelectedAddons, addon.id]);
+                            } else {
+                              setEditSelectedAddons(editSelectedAddons.filter(id => id !== addon.id));
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor={`edit-addon-${addon.id}`}
+                          className="flex-1 cursor-pointer"
+                        >
+                          <div className="flex justify-between items-center">
+                            <span className="font-medium text-foreground">{addon.name}</span>
+                            <span className="text-nature font-semibold">+RM {addon.price}</span>
+                          </div>
+                          {addon.description && (
+                            <p className="text-sm text-muted-foreground">{addon.description}</p>
+                          )}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
