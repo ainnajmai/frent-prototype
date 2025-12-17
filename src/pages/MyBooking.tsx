@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -8,9 +9,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LogOut, Star, Calendar, MapPin, Clock, X, Bell } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { LogOut, Star, Calendar as CalendarIcon, MapPin, Clock, X, Bell, Edit, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
 import guideProfile from "@/assets/guide-profile.jpg";
 import photographySpot from "@/assets/photography-spot.jpg";
 import localFood from "@/assets/local-food.jpg";
@@ -29,9 +37,18 @@ interface Booking {
   totalPrice: number;
   rating?: number;
   status: "pending" | "ongoing" | "completed" | "declined";
+  duration?: string;
+  carPickup?: boolean;
+  equipment?: boolean;
 }
 
-const pendingBookings: Booking[] = [
+const timeSlots = [
+  "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM",
+  "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM",
+  "4:00 PM", "5:00 PM", "6:00 PM"
+];
+
+const initialPendingBookings: Booking[] = [
   {
     id: 1,
     experience: "Hidden Photography Spots",
@@ -44,6 +61,9 @@ const pendingBookings: Booking[] = [
     location: "Tanjung Aru Beach",
     totalPrice: 310,
     status: "pending",
+    duration: "Half Day",
+    carPickup: true,
+    equipment: false,
   },
   {
     id: 2,
@@ -57,6 +77,9 @@ const pendingBookings: Booking[] = [
     location: "Kota Kinabalu City",
     totalPrice: 180,
     status: "pending",
+    duration: "4 Hours",
+    carPickup: false,
+    equipment: false,
   },
 ];
 
@@ -124,8 +147,14 @@ const completedBookings: Booking[] = [
 const MyBooking = () => {
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const [pending, setPending] = useState(pendingBookings);
+  const [pending, setPending] = useState(initialPendingBookings);
   const [notifications, setNotifications] = useState<string[]>([]);
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
+  const [editDate, setEditDate] = useState<Date | undefined>();
+  const [editTime, setEditTime] = useState("");
+  const [editDuration, setEditDuration] = useState("");
+  const [editCarPickup, setEditCarPickup] = useState(false);
+  const [editEquipment, setEditEquipment] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -135,6 +164,45 @@ const MyBooking = () => {
   const handleCancelBooking = (bookingId: number) => {
     setPending(pending.filter(b => b.id !== bookingId));
     toast.success("Booking cancelled successfully");
+  };
+
+  const handleManageBooking = (booking: Booking) => {
+    setEditingBooking(booking);
+    setEditDate(new Date(booking.date));
+    setEditTime(booking.time);
+    setEditDuration(booking.duration || "4 Hours");
+    setEditCarPickup(booking.carPickup || false);
+    setEditEquipment(booking.equipment || false);
+  };
+
+  const calculateEditPrice = () => {
+    let basePrice = 150;
+    if (editDuration === "Half Day") basePrice = 200;
+    if (editDuration === "Full Day") basePrice = 280;
+    if (editCarPickup) basePrice += 50;
+    if (editEquipment) basePrice += 30;
+    return basePrice;
+  };
+
+  const handleSaveChanges = () => {
+    if (!editingBooking || !editDate || !editTime) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    const updatedBooking: Booking = {
+      ...editingBooking,
+      date: format(editDate, "MMM d, yyyy"),
+      time: editTime,
+      duration: editDuration,
+      carPickup: editCarPickup,
+      equipment: editEquipment,
+      totalPrice: calculateEditPrice(),
+    };
+
+    setPending(pending.map(b => b.id === editingBooking.id ? updatedBooking : b));
+    setEditingBooking(null);
+    toast.success("Booking updated successfully");
   };
 
   const dismissNotification = (index: number) => {
@@ -156,7 +224,7 @@ const MyBooking = () => {
     }
   };
 
-  const BookingCard = ({ booking, showCancel = false, showRating = false }: { booking: Booking; showCancel?: boolean; showRating?: boolean }) => (
+  const BookingCard = ({ booking, showActions = false, showRating = false }: { booking: Booking; showActions?: boolean; showRating?: boolean }) => (
     <Card className="shadow-card overflow-hidden">
       <CardContent className="p-0">
         <div className="flex flex-col sm:flex-row">
@@ -183,7 +251,7 @@ const MyBooking = () => {
 
                 <div className="flex flex-wrap gap-4 mt-3 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
-                    <Calendar className="w-4 h-4" />
+                    <CalendarIcon className="w-4 h-4" />
                     {booking.date}
                   </span>
                   <span className="flex items-center gap-1">
@@ -221,16 +289,26 @@ const MyBooking = () => {
                   </div>
                 </div>
 
-                {showCancel && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-4"
-                    onClick={() => handleCancelBooking(booking.id)}
-                  >
-                    <X className="w-4 h-4 mr-2" />
-                    Cancel Booking
-                  </Button>
+                {showActions && (
+                  <div className="flex gap-3 mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleManageBooking(booking)}
+                    >
+                      <Edit className="w-4 h-4 mr-2" />
+                      Manage Booking
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                      onClick={() => handleCancelBooking(booking.id)}
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      Cancel Booking
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -244,7 +322,6 @@ const MyBooking = () => {
       </CardContent>
     </Card>
   );
-
   return (
     <div className="min-h-screen bg-background">
       <PageBanner>
@@ -316,11 +393,11 @@ const MyBooking = () => {
             <TabsContent value="pending" className="space-y-4">
               {pending.length > 0 ? (
                 pending.map((booking) => (
-                  <BookingCard key={booking.id} booking={booking} showCancel />
+                  <BookingCard key={booking.id} booking={booking} showActions />
                 ))
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
-                  <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <CalendarDays className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No pending bookings</p>
                   <Button
                     variant="outline"
@@ -340,7 +417,7 @@ const MyBooking = () => {
                 ))
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
-                  <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <CalendarDays className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No ongoing bookings</p>
                 </div>
               )}
@@ -353,7 +430,7 @@ const MyBooking = () => {
                 ))
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
-                  <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <CalendarDays className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No completed bookings yet</p>
                 </div>
               )}
@@ -361,6 +438,143 @@ const MyBooking = () => {
           </Tabs>
         </div>
       </div>
+
+      {/* Edit Booking Dialog */}
+      <Dialog open={!!editingBooking} onOpenChange={(open) => !open && setEditingBooking(null)}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Manage Booking</DialogTitle>
+          </DialogHeader>
+
+          {editingBooking && (
+            <div className="space-y-6">
+              {/* Booking Summary */}
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/50">
+                <img
+                  src={editingBooking.image}
+                  alt={editingBooking.experience}
+                  className="w-16 h-16 rounded-lg object-cover"
+                />
+                <div>
+                  <h4 className="font-semibold text-foreground">{editingBooking.experience}</h4>
+                  <p className="text-sm text-muted-foreground">with {editingBooking.buddyName}</p>
+                </div>
+              </div>
+
+              {/* Date Selection */}
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !editDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {editDate ? format(editDate, "PPP") : "Select date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={editDate}
+                      onSelect={setEditDate}
+                      disabled={(date) => date < new Date()}
+                      initialFocus
+                      className="pointer-events-auto"
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              {/* Time Selection */}
+              <div className="space-y-2">
+                <Label>Time</Label>
+                <Select value={editTime} onValueChange={setEditTime}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select time" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {timeSlots.map((slot) => (
+                      <SelectItem key={slot} value={slot}>
+                        {slot}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Duration */}
+              <div className="space-y-2">
+                <Label>Duration</Label>
+                <Select value={editDuration} onValueChange={setEditDuration}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="4 Hours">4 Hours - RM 150</SelectItem>
+                    <SelectItem value="Half Day">Half Day - RM 200</SelectItem>
+                    <SelectItem value="Full Day">Full Day - RM 280</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Add-ons */}
+              <div className="space-y-3">
+                <Label>Add-ons</Label>
+                <div className="flex items-center space-x-3">
+                  <Checkbox
+                    id="edit-car-pickup"
+                    checked={editCarPickup}
+                    onCheckedChange={(checked) => setEditCarPickup(checked === true)}
+                  />
+                  <label htmlFor="edit-car-pickup" className="text-sm">
+                    Car Pickup (+RM 50)
+                  </label>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <Checkbox
+                    id="edit-equipment"
+                    checked={editEquipment}
+                    onCheckedChange={(checked) => setEditEquipment(checked === true)}
+                  />
+                  <label htmlFor="edit-equipment" className="text-sm">
+                    Equipment Rental (+RM 30)
+                  </label>
+                </div>
+              </div>
+
+              {/* Price Summary */}
+              <div className="p-4 rounded-lg bg-nature/10 border border-nature/20">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium">Updated Total</span>
+                  <span className="text-2xl font-bold text-nature">RM {calculateEditPrice()}</span>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setEditingBooking(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="flex-1 bg-nature hover:bg-nature/90"
+                  onClick={handleSaveChanges}
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
