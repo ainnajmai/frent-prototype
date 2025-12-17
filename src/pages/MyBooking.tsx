@@ -149,12 +149,12 @@ const MyBooking = () => {
   };
 
   const handleMessageBuddy = (booking: any) => {
-    // Navigate to messages with the buddy's user_id
+    // Navigate to tourist messages with the buddy's user_id
     const buddyUserId = booking.buddy_profile?.user_id;
     if (buddyUserId) {
-      navigate(`/messages?userId=${buddyUserId}`);
+      navigate(`/tourist-messages?userId=${buddyUserId}`);
     } else {
-      navigate("/messages");
+      navigate("/tourist-messages");
     }
   };
 

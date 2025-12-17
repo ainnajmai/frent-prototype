@@ -139,6 +139,20 @@ export const useBuddyBookings = () => {
         .select("id, full_name, avatar_url")
         .in("id", touristIds);
 
+      // Fetch all addons to get names for selected_addons
+      const allAddonIds = bookings.flatMap((b) => b.selected_addons || []).filter(Boolean);
+      let addonMap = new Map<string, string>();
+      if (allAddonIds.length > 0) {
+        const { data: addons } = await supabase
+          .from("buddy_addons")
+          .select("id, name")
+          .in("id", allAddonIds);
+        
+        if (addons) {
+          addonMap = new Map(addons.map((a) => [a.id, a.name]));
+        }
+      }
+
       // Create lookup maps
       const experienceMap = new Map(experiences?.map((e) => [e.id, e]) || []);
       const profileMap = new Map(profiles?.map((p) => [p.id, p]) || []);
@@ -147,6 +161,9 @@ export const useBuddyBookings = () => {
         ...b,
         experience: experienceMap.get(b.experience_id),
         tourist_profile: profileMap.get(b.tourist_id),
+        addon_names: Object.fromEntries(
+          (b.selected_addons || []).map((id: string) => [id, addonMap.get(id) || "Add-on"])
+        ),
       })) as Booking[];
     },
     enabled: !!user,

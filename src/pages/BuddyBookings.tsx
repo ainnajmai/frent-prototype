@@ -154,11 +154,15 @@ export default function BuddyBookings() {
 
               {booking.selected_addons && booking.selected_addons.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-3">
-                  {booking.selected_addons.map((addon: string, idx: number) => (
-                    <Badge key={idx} variant="outline" className="text-xs">
-                      {addon}
-                    </Badge>
-                  ))}
+                  {booking.selected_addons.map((addonId: string, idx: number) => {
+                    // Try to find addon name from experience addons if available
+                    const addonName = booking.addon_names?.[addonId] || "Add-on";
+                    return (
+                      <Badge key={idx} variant="outline" className="text-xs">
+                        {addonName}
+                      </Badge>
+                    );
+                  })}
                 </div>
               )}
 
@@ -280,7 +284,7 @@ export default function BuddyBookings() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             {filteredBookings.map(renderBookingCard)}
           </div>
         )}

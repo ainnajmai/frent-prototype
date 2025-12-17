@@ -277,46 +277,82 @@ const Booking = () => {
               <h4 className="text-lg font-heading font-semibold">Select Time Range</h4>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Start Time</Label>
-                <select 
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                >
-                  <option value="6:00 AM">6:00 AM</option>
-                  <option value="7:00 AM">7:00 AM</option>
-                  <option value="8:00 AM">8:00 AM</option>
-                  <option value="9:00 AM">9:00 AM</option>
-                  <option value="10:00 AM">10:00 AM</option>
-                  <option value="11:00 AM">11:00 AM</option>
-                  <option value="12:00 PM">12:00 PM</option>
-                  <option value="1:00 PM">1:00 PM</option>
-                  <option value="2:00 PM">2:00 PM</option>
-                  <option value="3:00 PM">3:00 PM</option>
-                  <option value="4:00 PM">4:00 PM</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label>End Time</Label>
-                <select 
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                >
-                  <option value="10:00 AM">10:00 AM</option>
-                  <option value="11:00 AM">11:00 AM</option>
-                  <option value="12:00 PM">12:00 PM</option>
-                  <option value="1:00 PM">1:00 PM</option>
-                  <option value="2:00 PM">2:00 PM</option>
-                  <option value="3:00 PM">3:00 PM</option>
-                  <option value="4:00 PM">4:00 PM</option>
-                  <option value="5:00 PM">5:00 PM</option>
-                  <option value="6:00 PM">6:00 PM</option>
-                  <option value="7:00 PM">7:00 PM</option>
-                  <option value="8:00 PM">8:00 PM</option>
-                </select>
-              </div>
+              {service.time_slots && service.time_slots.length > 0 ? (
+                <>
+                  <div className="space-y-2">
+                    <Label>Start Time</Label>
+                    <select 
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                    >
+                      <option value="">Select start time</option>
+                      {service.time_slots.map((slot, idx) => (
+                        <option key={idx} value={slot.start}>{slot.start}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>End Time</Label>
+                    <select 
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                    >
+                      <option value="">Select end time</option>
+                      {service.time_slots.map((slot, idx) => (
+                        <option key={idx} value={slot.end}>{slot.end}</option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label>Start Time</Label>
+                    <select 
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                    >
+                      <option value="6:00 AM">6:00 AM</option>
+                      <option value="7:00 AM">7:00 AM</option>
+                      <option value="8:00 AM">8:00 AM</option>
+                      <option value="9:00 AM">9:00 AM</option>
+                      <option value="10:00 AM">10:00 AM</option>
+                      <option value="11:00 AM">11:00 AM</option>
+                      <option value="12:00 PM">12:00 PM</option>
+                      <option value="1:00 PM">1:00 PM</option>
+                      <option value="2:00 PM">2:00 PM</option>
+                      <option value="3:00 PM">3:00 PM</option>
+                      <option value="4:00 PM">4:00 PM</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>End Time</Label>
+                    <select 
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                    >
+                      <option value="10:00 AM">10:00 AM</option>
+                      <option value="11:00 AM">11:00 AM</option>
+                      <option value="12:00 PM">12:00 PM</option>
+                      <option value="1:00 PM">1:00 PM</option>
+                      <option value="2:00 PM">2:00 PM</option>
+                      <option value="3:00 PM">3:00 PM</option>
+                      <option value="4:00 PM">4:00 PM</option>
+                      <option value="5:00 PM">5:00 PM</option>
+                      <option value="6:00 PM">6:00 PM</option>
+                      <option value="7:00 PM">7:00 PM</option>
+                      <option value="8:00 PM">8:00 PM</option>
+                    </select>
+                  </div>
+                  <p className="col-span-2 text-xs text-muted-foreground">
+                    This buddy hasn't set specific time slots yet. Default options are shown.
+                  </p>
+                </>
+              )}
             </CardContent>
           </Card>
 
