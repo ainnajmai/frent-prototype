@@ -105,10 +105,39 @@ export const useChargeAndCreateEscrow = () => {
         .from("payment_intents")
         .select("*")
         .eq("booking_id", bookingId)
+        .maybeSingle();
+
+      // Get booking details for amount
+      const { data: booking, error: bookingError } = await supabase
+        .from("bookings")
+        .select("total_price, tourist_id")
+        .eq("id", bookingId)
         .single();
 
-      if (piError || !paymentIntent) {
-        throw new Error("Payment intent not found");
+      if (bookingError || !booking) {
+        throw new Error("Booking not found");
+      }
+
+      let finalPaymentIntent = paymentIntent;
+
+      // If no payment intent exists, create one (for bookings created without payment flow)
+      if (!paymentIntent) {
+        const { data: newPaymentIntent, error: createError } = await supabase
+          .from("payment_intents")
+          .insert({
+            booking_id: bookingId,
+            tourist_id: booking.tourist_id,
+            amount: booking.total_price,
+            payment_method: "card",
+            status: "authorized",
+          })
+          .select()
+          .single();
+
+        if (createError || !newPaymentIntent) {
+          throw new Error("Failed to create payment intent");
+        }
+        finalPaymentIntent = newPaymentIntent;
       }
 
       // Simulate charging the tourist
@@ -118,21 +147,21 @@ export const useChargeAndCreateEscrow = () => {
           status: "charged",
           charged_at: new Date().toISOString(),
         })
-        .eq("id", paymentIntent.id);
+        .eq("id", finalPaymentIntent.id);
 
       if (chargeError) throw chargeError;
 
       // Calculate platform fee and buddy payout
-      const platformFee = paymentIntent.amount * PLATFORM_FEE_PERCENT;
-      const buddyPayout = paymentIntent.amount - platformFee;
+      const platformFee = Number(finalPaymentIntent.amount) * PLATFORM_FEE_PERCENT;
+      const buddyPayout = Number(finalPaymentIntent.amount) - platformFee;
 
       // Create escrow transaction
       const { data: escrow, error: escrowError } = await supabase
         .from("escrow_transactions")
         .insert({
           booking_id: bookingId,
-          payment_intent_id: paymentIntent.id,
-          amount: paymentIntent.amount,
+          payment_intent_id: finalPaymentIntent.id,
+          amount: finalPaymentIntent.amount,
           platform_fee: platformFee,
           buddy_payout: buddyPayout,
           status: "in_escrow",
@@ -145,13 +174,13 @@ export const useChargeAndCreateEscrow = () => {
       // Record transaction
       await supabase.from("transaction_history").insert({
         booking_id: bookingId,
-        user_id: paymentIntent.tourist_id,
+        user_id: finalPaymentIntent.tourist_id,
         transaction_type: "charge",
-        amount: paymentIntent.amount,
+        amount: finalPaymentIntent.amount,
         description: "Payment charged and held in escrow",
       });
 
-      return { paymentIntent, escrow };
+      return { paymentIntent: finalPaymentIntent, escrow };
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["payment-intent", variables.bookingId] });
