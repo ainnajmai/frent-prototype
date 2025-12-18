@@ -932,41 +932,61 @@ const MyBooking = () => {
                 </Popover>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Start Time</Label>
-                  <Select value={editStartTime} onValueChange={setEditStartTime}>
-                    <SelectTrigger><SelectValue placeholder="Start" /></SelectTrigger>
-                    <SelectContent>
-                      {serviceTimeSlots.length > 0 ? (
-                        serviceTimeSlots.map((slot: any, index: number) => (
-                          <SelectItem key={index} value={slot.start}>{slot.start}</SelectItem>
-                        ))
-                      ) : (
-                        defaultStartTimeSlots.map((time) => (
-                          <SelectItem key={time} value={time}>{time}</SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>End Time</Label>
-                  <Select value={editEndTime} onValueChange={setEditEndTime}>
-                    <SelectTrigger><SelectValue placeholder="End" /></SelectTrigger>
-                    <SelectContent>
-                      {serviceTimeSlots.length > 0 ? (
-                        serviceTimeSlots.map((slot: any, index: number) => (
-                          <SelectItem key={index} value={slot.end}>{slot.end}</SelectItem>
-                        ))
-                      ) : (
-                        defaultEndTimeSlots.map((time) => (
-                          <SelectItem key={time} value={time}>{time}</SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="space-y-2">
+                <Label>Select Time Slot</Label>
+                {serviceTimeSlots.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-2">
+                    {serviceTimeSlots.map((slot: any, index: number) => {
+                      const isSelected = editStartTime === slot.start && editEndTime === slot.end;
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          onClick={() => {
+                            setEditStartTime(slot.start);
+                            setEditEndTime(slot.end);
+                          }}
+                          className={cn(
+                            "p-3 rounded-lg border-2 text-sm font-medium transition-all text-left",
+                            isSelected
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border hover:border-primary/50 bg-card"
+                          )}
+                        >
+                          {slot.start} - {slot.end}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Start Time</Label>
+                      <Select value={editStartTime} onValueChange={setEditStartTime}>
+                        <SelectTrigger><SelectValue placeholder="Start" /></SelectTrigger>
+                        <SelectContent>
+                          {defaultStartTimeSlots.map((time) => (
+                            <SelectItem key={time} value={time}>{time}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>End Time</Label>
+                      <Select value={editEndTime} onValueChange={setEditEndTime}>
+                        <SelectTrigger><SelectValue placeholder="End" /></SelectTrigger>
+                        <SelectContent>
+                          {defaultEndTimeSlots.map((time) => (
+                            <SelectItem key={time} value={time}>{time}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <p className="col-span-2 text-xs text-muted-foreground">
+                      This buddy hasn't set specific time slots. Default options are shown.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Add-ons Selection */}

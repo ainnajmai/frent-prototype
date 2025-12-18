@@ -1,5 +1,5 @@
 import { NavLink } from "@/components/NavLink";
-import { Home, User, Calendar, MessageSquare } from "lucide-react";
+import { Home, User, Calendar, MessageSquare, Receipt } from "lucide-react";
 import { useUnreadMessageCount, useConfirmedBookingsCount } from "@/hooks/useUnreadCounts";
 
 const navItems = [
@@ -7,6 +7,7 @@ const navItems = [
   { title: "Profile", url: "/tourist-profile", icon: User },
   { title: "My Booking", url: "/my-booking", icon: Calendar, badge: "bookings" },
   { title: "Messages", url: "/tourist-messages", icon: MessageSquare, badge: "messages" },
+  { title: "Payments", url: "/transaction-history", icon: Receipt },
 ];
 
 export function TouristNavbar() {

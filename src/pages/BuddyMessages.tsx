@@ -139,10 +139,14 @@ export default function BuddyMessages() {
     }
   }, [searchParams, groupedConversations, selectedUserId]);
 
-  // Scroll to bottom when messages change
+  // Scroll to bottom when messages change or user is selected
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    // Use setTimeout to ensure DOM is updated before scrolling
+    const timer = setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "instant" });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [messages, selectedUserId]);
 
   const handleLogout = () => {
     logout();
