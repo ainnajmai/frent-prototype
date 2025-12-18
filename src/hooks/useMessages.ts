@@ -55,6 +55,11 @@ export const canSendMessage = (booking: BookingInfo | undefined): boolean => {
   return false;
 };
 
+// Check if ANY booking allows messaging
+export const canSendMessageToUser = (bookings: BookingInfo[]): boolean => {
+  return bookings.some(booking => canSendMessage(booking));
+};
+
 export const useConversations = () => {
   const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);

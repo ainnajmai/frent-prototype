@@ -176,6 +176,33 @@ const TransactionHistory = () => {
     }
   };
 
+  // Fetch escrow transactions
+  const { data: escrowTransactions = [] } = useQuery({
+    queryKey: ["escrow-transactions", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      
+      // Get all escrow transactions for user's bookings
+      const { data: bookings } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("tourist_id", user.id);
+      
+      if (!bookings || bookings.length === 0) return [];
+      
+      const bookingIds = bookings.map(b => b.id);
+      
+      const { data, error } = await supabase
+        .from("escrow_transactions")
+        .select("*")
+        .in("booking_id", bookingIds);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
   // Summary stats
   const stats = useMemo(() => {
     const totalCharged = transactions
@@ -186,12 +213,13 @@ const TransactionHistory = () => {
       .filter(t => t.transaction_type === "refund" || t.transaction_type === "partial_refund")
       .reduce((sum, t) => sum + Number(t.amount), 0);
     
-    const inEscrow = paymentIntents
-      .filter(p => p.status === "in_escrow" || p.status === "charged")
-      .reduce((sum, p) => sum + Number(p.amount), 0);
+    // Calculate escrow from escrow_transactions table
+    const inEscrow = escrowTransactions
+      .filter((e: any) => e.status === "in_escrow")
+      .reduce((sum: number, e: any) => sum + Number(e.amount), 0);
 
     return { totalCharged, totalRefunded, inEscrow };
-  }, [transactions, paymentIntents]);
+  }, [transactions, escrowTransactions]);
 
   const isLoading = loadingTransactions || loadingPayments;
 

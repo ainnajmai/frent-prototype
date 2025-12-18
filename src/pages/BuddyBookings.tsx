@@ -135,18 +135,6 @@ export default function BuddyBookings() {
     navigate(`/buddy-messages?userId=${touristId}`);
   };
 
-  const handleComplete = (id: string) => {
-    updateBookingStatus.mutate(
-      { bookingId: id, status: "completed" },
-      {
-        onSuccess: () => {
-          toast.success("Booking marked as completed!");
-          refetch();
-        },
-      }
-    );
-  };
-
   const filteredBookings = activeTab === "pending" ? pending : activeTab === "ongoing" ? ongoing : completed;
 
   const tabs = [
@@ -279,10 +267,6 @@ export default function BuddyBookings() {
                   <Button onClick={() => handleMessage(booking.tourist_id)} variant="outline" className="flex-1" size="sm">
                     <MessageCircle className="w-4 h-4 mr-1" />
                     Message
-                  </Button>
-                  <Button onClick={() => handleComplete(booking.id)} className="flex-1" size="sm">
-                    <Check className="w-4 h-4 mr-1" />
-                    Complete
                   </Button>
                 </div>
               )}
