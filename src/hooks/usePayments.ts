@@ -184,10 +184,12 @@ export const useReleaseEscrow = () => {
         .from("escrow_transactions")
         .select("*")
         .eq("booking_id", bookingId)
-        .single();
+        .maybeSingle();
 
-      if (escrowError || !escrow) {
-        throw new Error("Escrow transaction not found");
+      // Legacy bookings may not have escrow - skip escrow release
+      if (!escrow) {
+        console.log("No escrow found - legacy booking, skipping escrow release");
+        return { isLegacy: true };
       }
 
       // Update escrow to released

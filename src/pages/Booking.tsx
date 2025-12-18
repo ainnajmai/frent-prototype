@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Star, CalendarIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useServiceById } from "@/hooks/useServiceById";
 import { useBookedSlots } from "@/hooks/useBookedSlots";
+import { useBuddyBlockedDates } from "@/hooks/useBuddyBlockedDates";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Booking = () => {
@@ -35,6 +36,9 @@ const Booking = () => {
 
   // Fetch booked slots for the selected date
   const { data: bookedSlots } = useBookedSlots(service?.buddy_id, selectedDate);
+  
+  // Fetch buddy's blocked dates
+  const { data: blockedDates = [] } = useBuddyBlockedDates(service?.buddy_id);
 
   // Helper to convert time to comparable format
   const timeToMinutes = (time: string): number => {
@@ -142,7 +146,16 @@ const Booking = () => {
   };
 
   const isDateUnavailable = (date: Date) => {
-    return date < new Date();
+    // Past dates are unavailable
+    if (date < new Date(new Date().setHours(0, 0, 0, 0))) return true;
+    
+    // Check if date is blocked by buddy
+    const isBlocked = blockedDates.some(blocked => 
+      isSameDay(new Date(blocked.blocked_date), date)
+    );
+    if (isBlocked) return true;
+    
+    return false;
   };
 
   if (isLoading) {

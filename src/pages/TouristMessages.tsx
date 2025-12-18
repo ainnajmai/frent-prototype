@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Send, Calendar, Clock, MessageCircle, Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useConversations, useMessages, useUserBookings, canSendMessage, BookingInfo } from "@/hooks/useMessages";
+import { useConversations, useMessages, useUserBookings, canSendMessage, canSendMessageToUser, BookingInfo } from "@/hooks/useMessages";
 import { useProfileById } from "@/hooks/useProfile";
 import { format } from "date-fns";
 
@@ -97,8 +97,8 @@ const TouristMessages = () => {
     return userBookings.find(b => b.id === selectedBookingId) || userBookings[0];
   }, [selectedBookingId, userBookings]);
 
-  // Check if messaging is allowed
-  const messagingAllowed = canSendMessage(selectedBooking);
+  // Check if messaging is allowed - allow if ANY booking between users allows it
+  const messagingAllowed = canSendMessageToUser(userBookings);
 
   // Group messages by booking for display - include all bookings even without messages
   const bookingsWithMessages = useMemo(() => {
