@@ -15,7 +15,6 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useServiceById } from "@/hooks/useServiceById";
-import { useCreateBooking } from "@/hooks/useBookings";
 import { useBookedSlots } from "@/hooks/useBookedSlots";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -27,7 +26,6 @@ const Booking = () => {
   const { isLoggedIn, user } = useAuth();
 
   const { data: service, isLoading } = useServiceById(serviceId);
-  const createBooking = useCreateBooking();
 
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>();
@@ -126,24 +124,21 @@ const Booking = () => {
       return;
     }
 
-    try {
-      await createBooking.mutateAsync({
-        buddy_id: service.buddy_id,
-        experience_id: service.experience_id,
-        booking_date: format(selectedDate, 'yyyy-MM-dd'),
-        start_time: convertTo24Hour(startTime),
-        end_time: convertTo24Hour(endTime),
-        total_price: calculatePrice(),
-        selected_addons: selectedAddons,
-        notes: null,
-      });
-
-      toast.success("Booking request sent! Waiting for buddy approval...");
-      setTimeout(() => navigate("/my-booking"), 1000);
-    } catch (error) {
-      console.error("Booking error:", error);
-      toast.error("Failed to create booking. Please try again.");
-    }
+    // Store booking data in localStorage and redirect to payment page
+    const bookingData = {
+      buddy_id: service.buddy_id,
+      experience_id: service.experience_id,
+      booking_date: format(selectedDate, 'yyyy-MM-dd'),
+      start_time: convertTo24Hour(startTime),
+      end_time: convertTo24Hour(endTime),
+      total_price: calculatePrice(),
+      selected_addons: selectedAddons,
+    };
+    
+    localStorage.setItem("pendingBooking", JSON.stringify(bookingData));
+    localStorage.setItem("bookingAmount", calculatePrice().toString());
+    
+    navigate("/payment");
   };
 
   const isDateUnavailable = (date: Date) => {
@@ -474,16 +469,8 @@ const Booking = () => {
             onClick={handleConfirmBooking}
             className="w-full h-14 text-lg"
             size="lg"
-            disabled={createBooking.isPending}
           >
-            {createBooking.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Submitting...
-              </>
-            ) : (
-              "Request Booking"
-            )}
+            Continue to Payment
           </Button>
         </div>
       </div>
