@@ -9,10 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays } from "lucide-react";
+import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
+import { useChargeAndCreateEscrow, useProcessRefund, PLATFORM_FEE_PERCENT } from "@/hooks/usePayments";
 import { supabase } from "@/integrations/supabase/client";
 
 // Helper to format time to HH:MM AM/PM
@@ -36,10 +37,13 @@ export default function BuddyBookings() {
   const { user, logout } = useAuth();
   const { data: bookings = [], isLoading, refetch } = useBuddyBookings();
   const updateBookingStatus = useUpdateBookingStatus();
+  const chargeAndCreateEscrow = useChargeAndCreateEscrow();
+  const processRefund = useProcessRefund();
   
   const [activeTab, setActiveTab] = useState<TabType>("pending");
   const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
   const [bookingToDecline, setBookingToDecline] = useState<any>(null);
+  const [processingBookingId, setProcessingBookingId] = useState<string | null>(null);
 
   const pending = bookings.filter((b: any) => b.status === "pending");
   const ongoing = bookings.filter((b: any) => b.status === "ongoing");
@@ -50,16 +54,33 @@ export default function BuddyBookings() {
     navigate("/");
   };
 
-  const handleAccept = (id: string) => {
-    updateBookingStatus.mutate(
-      { bookingId: id, status: "ongoing" },
-      {
-        onSuccess: () => {
-          toast.success("Booking accepted! It's now ongoing.");
-          refetch();
-        },
+  const handleAccept = async (booking: any) => {
+    setProcessingBookingId(booking.id);
+    try {
+      // First charge the tourist and create escrow
+      await chargeAndCreateEscrow.mutateAsync({ bookingId: booking.id });
+      
+      // Then update booking status to ongoing
+      await updateBookingStatus.mutateAsync({ bookingId: booking.id, status: "ongoing" });
+      
+      // Notify tourist
+      if (user) {
+        await supabase.from("messages").insert({
+          sender_id: user.id,
+          receiver_id: booking.tourist_id,
+          content: `Great news! I've accepted your booking for "${booking.experience?.name || "the experience"}" on ${format(new Date(booking.booking_date), "MMM d, yyyy")}. Your payment has been processed and held securely in escrow. Looking forward to meeting you!`,
+          booking_id: booking.id,
+        });
       }
-    );
+      
+      toast.success("Booking accepted! Payment charged and held in escrow.");
+      refetch();
+    } catch (error) {
+      console.error("Error accepting booking:", error);
+      toast.error("Failed to accept booking. Please try again.");
+    } finally {
+      setProcessingBookingId(null);
+    }
   };
 
   const openDeclineDialog = (booking: any) => {
@@ -70,24 +91,37 @@ export default function BuddyBookings() {
   const handleDecline = async () => {
     if (!bookingToDecline || !user) return;
     
-    updateBookingStatus.mutate(
-      { bookingId: bookingToDecline.id, status: "cancelled" },
-      {
-        onSuccess: async () => {
-          // Send notification message to tourist
-          const experienceName = bookingToDecline.experience?.name || "your booking";
-          await supabase.from("messages").insert({
-            sender_id: user.id,
-            receiver_id: bookingToDecline.tourist_id,
-            content: `Sorry, I had to decline your booking request for "${experienceName}" on ${format(new Date(bookingToDecline.booking_date), "MMM d, yyyy")}. Please feel free to book another time or check out other available services.`,
-            booking_id: bookingToDecline.id,
-          });
-          
-          toast.info("Booking declined. Tourist has been notified.");
-          refetch();
-        },
-      }
-    );
+    setProcessingBookingId(bookingToDecline.id);
+    try {
+      // Process full refund since buddy rejected
+      await processRefund.mutateAsync({ 
+        bookingId: bookingToDecline.id, 
+        refundType: "full" 
+      });
+      
+      // Update status
+      await updateBookingStatus.mutateAsync({ 
+        bookingId: bookingToDecline.id, 
+        status: "cancelled" 
+      });
+      
+      // Send notification message to tourist
+      const experienceName = bookingToDecline.experience?.name || "your booking";
+      await supabase.from("messages").insert({
+        sender_id: user.id,
+        receiver_id: bookingToDecline.tourist_id,
+        content: `Sorry, I had to decline your booking request for "${experienceName}" on ${format(new Date(bookingToDecline.booking_date), "MMM d, yyyy")}. No charges were made to your payment method. Please feel free to book another time or check out other available services.`,
+        booking_id: bookingToDecline.id,
+      });
+      
+      toast.info("Booking declined. Tourist has been notified and refunded.");
+      refetch();
+    } catch (error) {
+      console.error("Error declining booking:", error);
+      toast.error("Failed to decline booking.");
+    } finally {
+      setProcessingBookingId(null);
+    }
     setDeclineDialogOpen(false);
     setBookingToDecline(null);
   };
@@ -204,11 +238,31 @@ export default function BuddyBookings() {
 
               {activeTab === "pending" && (
                 <div className="flex gap-3 pt-2">
-                  <Button onClick={() => handleAccept(booking.id)} className="flex-1" size="sm">
-                    <Check className="w-4 h-4 mr-1" />
-                    Accept
+                  <Button 
+                    onClick={() => handleAccept(booking)} 
+                    className="flex-1" 
+                    size="sm"
+                    disabled={processingBookingId === booking.id}
+                  >
+                    {processingBookingId === booking.id ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4 mr-1" />
+                        Accept & Charge
+                      </>
+                    )}
                   </Button>
-                  <Button onClick={() => openDeclineDialog(booking)} variant="outline" className="flex-1" size="sm">
+                  <Button 
+                    onClick={() => openDeclineDialog(booking)} 
+                    variant="outline" 
+                    className="flex-1" 
+                    size="sm"
+                    disabled={processingBookingId === booking.id}
+                  >
                     <X className="w-4 h-4 mr-1" />
                     Decline
                   </Button>

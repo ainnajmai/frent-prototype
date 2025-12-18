@@ -17,12 +17,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus } from "lucide-react";
+import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus, CheckCircle, Shield, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { useTouristBookings, useUpdateBookingStatus, useUpdateBooking } from "@/hooks/useBookings";
 import { useCreateReview, useUpdateReview } from "@/hooks/useReviews";
+import { useProcessRefund, useReleaseEscrow, POST_ACCEPTANCE_REFUND_PERCENT } from "@/hooks/usePayments";
 import { supabase } from "@/integrations/supabase/client";
 
 // Helper to format time to HH:MM (remove seconds)
@@ -58,6 +59,8 @@ const MyBooking = () => {
   const updateBooking = useUpdateBooking();
   const createReview = useCreateReview();
   const updateReview = useUpdateReview();
+  const processRefund = useProcessRefund();
+  const releaseEscrow = useReleaseEscrow();
 
   // Edit booking states
   const [editingBooking, setEditingBooking] = useState<any | null>(null);
@@ -84,6 +87,9 @@ const MyBooking = () => {
   const [reviewText, setReviewText] = useState("");
   const [hoveredTripStar, setHoveredTripStar] = useState(0);
   const [hoveredBuddyStar, setHoveredBuddyStar] = useState(0);
+  const [processingBookingId, setProcessingBookingId] = useState<string | null>(null);
+  const [markCompleteDialogOpen, setMarkCompleteDialogOpen] = useState(false);
+  const [bookingToComplete, setBookingToComplete] = useState<any | null>(null);
 
   const pending = bookings.filter((b: any) => b.status === "pending");
   const ongoing = bookings.filter((b: any) => b.status === "ongoing");
@@ -99,28 +105,41 @@ const MyBooking = () => {
     setCancelPendingDialog(true);
   };
 
+  // Cancel pending booking - full refund (not charged yet)
   const confirmCancelPending = async () => {
     if (bookingToCancel && user) {
-      updateBookingStatus.mutate(
-        { bookingId: bookingToCancel.id, status: "cancelled" },
-        {
-          onSuccess: async () => {
-            // Notify buddy about cancellation
-            const buddyUserId = bookingToCancel.buddy_profile?.user_id;
-            if (buddyUserId) {
-              const experienceName = bookingToCancel.experience?.name || "the booking";
-              await supabase.from("messages").insert({
-                sender_id: user.id,
-                receiver_id: buddyUserId,
-                content: `I've cancelled my booking request for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. Sorry for any inconvenience.`,
-                booking_id: bookingToCancel.id,
-              });
-            }
-            toast.success("Booking cancelled successfully. Buddy has been notified.");
-            refetch();
-          },
+      setProcessingBookingId(bookingToCancel.id);
+      try {
+        // Process full refund (authorization will be cancelled)
+        await processRefund.mutateAsync({ 
+          bookingId: bookingToCancel.id, 
+          refundType: "full" 
+        });
+        
+        await updateBookingStatus.mutateAsync({ 
+          bookingId: bookingToCancel.id, 
+          status: "cancelled" 
+        });
+        
+        // Notify buddy about cancellation
+        const buddyUserId = bookingToCancel.buddy_profile?.user_id;
+        if (buddyUserId) {
+          const experienceName = bookingToCancel.experience?.name || "the booking";
+          await supabase.from("messages").insert({
+            sender_id: user.id,
+            receiver_id: buddyUserId,
+            content: `I've cancelled my booking request for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. No charges were made.`,
+            booking_id: bookingToCancel.id,
+          });
         }
-      );
+        toast.success("Booking cancelled. No charges were made.");
+        refetch();
+      } catch (error) {
+        console.error("Cancel error:", error);
+        toast.error("Failed to cancel booking.");
+      } finally {
+        setProcessingBookingId(null);
+      }
     }
     setCancelPendingDialog(false);
     setBookingToCancel(null);
@@ -131,31 +150,93 @@ const MyBooking = () => {
     setCancelOngoingDialog(true);
   };
 
+  // Cancel ongoing booking - partial refund (70%)
   const confirmCancelOngoing = async () => {
     if (bookingToCancel && user) {
-      updateBookingStatus.mutate(
-        { bookingId: bookingToCancel.id, status: "cancelled" },
-        {
-          onSuccess: async () => {
-            // Notify buddy about cancellation
-            const buddyUserId = bookingToCancel.buddy_profile?.user_id;
-            if (buddyUserId) {
-              const experienceName = bookingToCancel.experience?.name || "the trip";
-              await supabase.from("messages").insert({
-                sender_id: user.id,
-                receiver_id: buddyUserId,
-                content: `I've cancelled my trip for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. Sorry for the late notice.`,
-                booking_id: bookingToCancel.id,
-              });
-            }
-            toast.success("Trip cancelled. Buddy has been notified.");
-            refetch();
-          },
+      setProcessingBookingId(bookingToCancel.id);
+      try {
+        // Process partial refund (70% back to tourist)
+        await processRefund.mutateAsync({ 
+          bookingId: bookingToCancel.id, 
+          refundType: "partial" 
+        });
+        
+        await updateBookingStatus.mutateAsync({ 
+          bookingId: bookingToCancel.id, 
+          status: "cancelled" 
+        });
+        
+        // Notify buddy about cancellation
+        const buddyUserId = bookingToCancel.buddy_profile?.user_id;
+        if (buddyUserId) {
+          const experienceName = bookingToCancel.experience?.name || "the trip";
+          await supabase.from("messages").insert({
+            sender_id: user.id,
+            receiver_id: buddyUserId,
+            content: `I've cancelled my trip for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. A ${POST_ACCEPTANCE_REFUND_PERCENT * 100}% refund has been processed.`,
+            booking_id: bookingToCancel.id,
+          });
         }
-      );
+        toast.success(`Trip cancelled. ${POST_ACCEPTANCE_REFUND_PERCENT * 100}% refund processed.`);
+        refetch();
+      } catch (error) {
+        console.error("Cancel error:", error);
+        toast.error("Failed to cancel trip.");
+      } finally {
+        setProcessingBookingId(null);
+      }
     }
     setCancelOngoingDialog(false);
     setBookingToCancel(null);
+  };
+
+  // Mark booking as complete
+  const openMarkCompleteDialog = (booking: any) => {
+    setBookingToComplete(booking);
+    setMarkCompleteDialogOpen(true);
+  };
+
+  const confirmMarkComplete = async () => {
+    if (bookingToComplete && user) {
+      setProcessingBookingId(bookingToComplete.id);
+      try {
+        const buddyUserId = bookingToComplete.buddy_profile?.user_id;
+        
+        // Release escrow to buddy
+        if (buddyUserId) {
+          await releaseEscrow.mutateAsync({ 
+            bookingId: bookingToComplete.id, 
+            buddyUserId 
+          });
+        }
+        
+        // Update booking status
+        await updateBookingStatus.mutateAsync({ 
+          bookingId: bookingToComplete.id, 
+          status: "completed" 
+        });
+        
+        // Notify buddy
+        if (buddyUserId) {
+          await supabase.from("messages").insert({
+            sender_id: user.id,
+            receiver_id: buddyUserId,
+            content: `I've marked our trip for "${bookingToComplete.experience?.name || "the experience"}" as completed. Your payment has been released. Thank you for the great experience!`,
+            booking_id: bookingToComplete.id,
+          });
+        }
+        
+        toast.success("Trip marked as completed! Payment released to guide.");
+        refetch();
+      } catch (error) {
+        console.error("Complete error:", error);
+        toast.error("Failed to mark as complete.");
+      } finally {
+        setProcessingBookingId(null);
+      }
+    }
+    setMarkCompleteDialogOpen(false);
+    setBookingToComplete(null);
   };
 
   const openEditDialog = async (booking: any) => {
@@ -336,7 +417,7 @@ const MyBooking = () => {
     }
   };
 
-  const BookingCard = ({ booking, showActions = false, showRating = false, showCancelOngoing = false, showMessage = false }: { booking: any; showActions?: boolean; showRating?: boolean; showCancelOngoing?: boolean; showMessage?: boolean }) => {
+  const BookingCard = ({ booking, showActions = false, showRating = false, showCancelOngoing = false, showMessage = false, showMarkComplete = false }: { booking: any; showActions?: boolean; showRating?: boolean; showCancelOngoing?: boolean; showMessage?: boolean; showMarkComplete?: boolean }) => {
     const experienceName = booking.experience?.name || "Experience";
     const experienceDescription = booking.experience?.description || "";
     const experienceImage = booking.experience?.image_url;
@@ -444,26 +525,50 @@ const MyBooking = () => {
                   )}
 
                   {showCancelOngoing && (
-                    <div className="flex flex-wrap gap-3 mt-4">
-                      {showMessage && (
+                    <div className="space-y-3 mt-4">
+                      {/* Escrow Info */}
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 p-2 rounded-lg">
+                        <Shield className="w-4 h-4 text-adventure" />
+                        <span>Payment held securely in escrow</span>
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-3">
+                        {showMessage && (
+                          <Button
+                            size="sm"
+                            onClick={() => handleMessageBuddy(booking)}
+                            className="bg-primary hover:bg-primary/90"
+                          >
+                            <MessageSquare className="w-4 h-4 mr-2" />
+                            Message Buddy
+                          </Button>
+                        )}
+                        {showMarkComplete && (
+                          <Button
+                            size="sm"
+                            onClick={() => openMarkCompleteDialog(booking)}
+                            className="bg-nature hover:bg-nature/90"
+                            disabled={processingBookingId === booking.id}
+                          >
+                            {processingBookingId === booking.id ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <CheckCircle className="w-4 h-4 mr-2" />
+                            )}
+                            Mark as Completed
+                          </Button>
+                        )}
                         <Button
+                          variant="outline"
                           size="sm"
-                          onClick={() => handleMessageBuddy(booking)}
-                          className="bg-primary hover:bg-primary/90"
+                          className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                          onClick={() => openCancelOngoingDialog(booking)}
+                          disabled={processingBookingId === booking.id}
                         >
-                          <MessageSquare className="w-4 h-4 mr-2" />
-                          Message Buddy
+                          <X className="w-4 h-4 mr-2" />
+                          Cancel Trip
                         </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                        onClick={() => openCancelOngoingDialog(booking)}
-                      >
-                        <X className="w-4 h-4 mr-2" />
-                        Cancel Trip
-                      </Button>
+                      </div>
                     </div>
                   )}
 
@@ -584,7 +689,7 @@ const MyBooking = () => {
             <TabsContent value="ongoing" className="space-y-4">
               {ongoing.length > 0 ? (
                 ongoing.map((booking: any) => (
-                  <BookingCard key={booking.id} booking={booking} showCancelOngoing showMessage />
+                  <BookingCard key={booking.id} booking={booking} showCancelOngoing showMessage showMarkComplete />
                 ))
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
@@ -634,21 +739,27 @@ const MyBooking = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel Trip</AlertDialogTitle>
             {bookingToCancel && (
-              <div className="flex items-center gap-3 py-3 border-b border-border mb-3">
-                <Avatar className="w-10 h-10">
-                  <AvatarImage src={bookingToCancel.buddy_profile?.profile?.avatar_url || undefined} />
-                  <AvatarFallback>{(bookingToCancel.buddy_profile?.profile?.full_name || "B").charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium text-foreground">{bookingToCancel.buddy_profile?.profile?.full_name || "Buddy"}</p>
-                  <p className="text-sm text-muted-foreground">{bookingToCancel.experience?.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")} • {formatTimeDisplay(bookingToCancel.start_time)} – {formatTimeDisplay(bookingToCancel.end_time)}
+              <>
+                <div className="flex items-center gap-3 py-3 border-b border-border mb-3">
+                  <Avatar className="w-10 h-10">
+                    <AvatarImage src={bookingToCancel.buddy_profile?.profile?.avatar_url || undefined} />
+                    <AvatarFallback>{(bookingToCancel.buddy_profile?.profile?.full_name || "B").charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium text-foreground">{bookingToCancel.buddy_profile?.profile?.full_name || "Buddy"}</p>
+                    <p className="text-sm text-muted-foreground">{bookingToCancel.experience?.name}</p>
+                  </div>
+                </div>
+                <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 text-sm">
+                  <p className="font-medium text-destructive mb-1">Cancellation Fee Applies</p>
+                  <p className="text-muted-foreground">
+                    Since this booking was already confirmed, you'll receive a {POST_ACCEPTANCE_REFUND_PERCENT * 100}% refund 
+                    (RM {(bookingToCancel.total_price * POST_ACCEPTANCE_REFUND_PERCENT).toFixed(2)} of RM {bookingToCancel.total_price}).
                   </p>
                 </div>
-              </div>
+              </>
             )}
-            <AlertDialogDescription>
+            <AlertDialogDescription className="mt-3">
               Are you sure you want to cancel this trip?
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -656,6 +767,35 @@ const MyBooking = () => {
             <AlertDialogCancel>No</AlertDialogCancel>
             <AlertDialogAction onClick={confirmCancelOngoing} className="bg-destructive hover:bg-destructive/90">
               Yes, Cancel Trip
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Mark Complete Dialog */}
+      <AlertDialog open={markCompleteDialogOpen} onOpenChange={setMarkCompleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-nature" />
+              Mark Trip as Completed
+            </AlertDialogTitle>
+            {bookingToComplete && (
+              <div className="bg-nature/10 border border-nature/30 rounded-lg p-3 text-sm mt-3">
+                <p className="font-medium text-nature mb-1">Payment will be released</p>
+                <p className="text-muted-foreground">
+                  By marking this trip as complete, RM {bookingToComplete.total_price} will be released from escrow to your guide.
+                </p>
+              </div>
+            )}
+            <AlertDialogDescription className="mt-3">
+              Did you complete your experience? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Not Yet</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmMarkComplete} className="bg-nature hover:bg-nature/90">
+              Yes, Complete Trip
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

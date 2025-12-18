@@ -1,23 +1,36 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CreditCard, Wallet, Smartphone } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { CreditCard, Wallet, Smartphone, Shield, Clock, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCreatePaymentIntent, usePaymentIntent } from "@/hooks/usePayments";
+import { useCreateBooking } from "@/hooks/useBookings";
 
 const Payment = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user } = useAuth();
+  
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [selectedEwallet, setSelectedEwallet] = useState<string | null>(null);
   const [cardNumber, setCardNumber] = useState("");
   const [cardName, setCardName] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [cvv, setCvv] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const totalAmount = localStorage.getItem("bookingAmount") || "150";
+  const createPaymentIntent = useCreatePaymentIntent();
+  const createBooking = useCreateBooking();
+
+  // Get booking data from localStorage
+  const bookingData = JSON.parse(localStorage.getItem("pendingBooking") || "{}");
+  const totalAmount = bookingData.total_price || localStorage.getItem("bookingAmount") || "150";
 
   const ewallets = [
     { id: "tng", name: "Touch 'n Go eWallet", color: "#015ABF" },
@@ -25,7 +38,7 @@ const Payment = () => {
     { id: "boost", name: "Boost", color: "#EE2E24" },
   ];
 
-  const handlePayment = () => {
+  const handlePayment = async () => {
     if (paymentMethod === "card") {
       if (!cardNumber || !cardName || !expiryDate || !cvv) {
         toast.error("Please fill in all card details");
@@ -35,9 +48,50 @@ const Payment = () => {
       toast.error("Please select an e-wallet");
       return;
     }
-    
-    toast.success("Payment processed successfully!");
-    setTimeout(() => navigate("/trip-confirmation"), 1000);
+
+    if (!user || !bookingData.buddy_id) {
+      toast.error("Missing booking information. Please try again.");
+      navigate("/");
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try {
+      // Create the booking first
+      const booking = await createBooking.mutateAsync({
+        buddy_id: bookingData.buddy_id,
+        experience_id: bookingData.experience_id,
+        booking_date: bookingData.booking_date,
+        start_time: bookingData.start_time,
+        end_time: bookingData.end_time,
+        total_price: parseFloat(totalAmount),
+        selected_addons: bookingData.selected_addons || [],
+        notes: null,
+      });
+
+      // Create payment intent (authorization only - not charged yet)
+      await createPaymentIntent.mutateAsync({
+        booking_id: booking.id,
+        amount: parseFloat(totalAmount),
+        payment_method: paymentMethod === "card" ? "card" : `ewallet_${selectedEwallet}`,
+        payment_details: paymentMethod === "card" 
+          ? { last4: cardNumber.slice(-4), card_name: cardName }
+          : { ewallet_provider: selectedEwallet },
+      });
+
+      // Clear pending booking data
+      localStorage.removeItem("pendingBooking");
+      localStorage.removeItem("bookingAmount");
+
+      toast.success("Booking request submitted! You'll be charged when the guide accepts.");
+      setTimeout(() => navigate("/my-booking"), 1000);
+    } catch (error) {
+      console.error("Payment error:", error);
+      toast.error("Failed to process booking. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -46,10 +100,30 @@ const Payment = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-2xl mx-auto space-y-6">
+          {/* Escrow Info Banner */}
+          <Card className="border-adventure/30 bg-adventure/5">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <Shield className="w-5 h-5 text-adventure mt-0.5 flex-shrink-0" />
+                <div className="text-sm">
+                  <p className="font-medium text-foreground mb-1">Secure Escrow Payment</p>
+                  <p className="text-muted-foreground">
+                    Your payment will only be charged when the guide accepts your booking. 
+                    The funds are held securely until your experience is completed.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Payment Method */}
           <Card className="shadow-card">
             <CardHeader>
               <h4 className="text-lg font-heading font-semibold">Payment Method</h4>
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <Clock className="w-4 h-4" />
+                Not charged until guide accepts
+              </p>
             </CardHeader>
             <CardContent className="space-y-4">
               <button
@@ -206,13 +280,43 @@ const Payment = () => {
             </CardContent>
           </Card>
 
+          {/* Payment Flow Info */}
+          <Card className="bg-muted/50 border-muted">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <Info className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-muted-foreground space-y-1">
+                  <p><strong>How it works:</strong></p>
+                  <ol className="list-decimal list-inside space-y-1 ml-1">
+                    <li>Your card/e-wallet is authorized (not charged)</li>
+                    <li>Guide reviews and accepts your booking</li>
+                    <li>Payment is charged and held in escrow</li>
+                    <li>After your experience, funds are released to guide</li>
+                  </ol>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <Button 
             onClick={handlePayment}
             className="w-full h-14 text-lg"
             size="lg"
+            disabled={isProcessing}
           >
-            Pay Now
+            {isProcessing ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              "Authorize Payment"
+            )}
           </Button>
+
+          <p className="text-center text-xs text-muted-foreground">
+            By authorizing, you agree to our payment terms. Full refund if guide declines.
+          </p>
         </div>
       </div>
     </div>

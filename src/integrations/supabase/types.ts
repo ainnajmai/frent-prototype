@@ -18,11 +18,13 @@ export type Database = {
         Row: {
           booking_date: string
           buddy_id: string
+          completed_at: string | null
           created_at: string
           end_time: string
           experience_id: string
           id: string
           notes: string | null
+          scheduled_end_at: string | null
           selected_addons: string[] | null
           start_time: string
           status: Database["public"]["Enums"]["booking_status"]
@@ -33,11 +35,13 @@ export type Database = {
         Insert: {
           booking_date: string
           buddy_id: string
+          completed_at?: string | null
           created_at?: string
           end_time: string
           experience_id: string
           id?: string
           notes?: string | null
+          scheduled_end_at?: string | null
           selected_addons?: string[] | null
           start_time: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -48,11 +52,13 @@ export type Database = {
         Update: {
           booking_date?: string
           buddy_id?: string
+          completed_at?: string | null
           created_at?: string
           end_time?: string
           experience_id?: string
           id?: string
           notes?: string | null
+          scheduled_end_at?: string | null
           selected_addons?: string[] | null
           start_time?: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -269,6 +275,60 @@ export type Database = {
           },
         ]
       }
+      escrow_transactions: {
+        Row: {
+          amount: number
+          booking_id: string
+          buddy_payout: number
+          created_at: string
+          id: string
+          payment_intent_id: string
+          platform_fee: number
+          released_at: string | null
+          status: Database["public"]["Enums"]["payment_status"]
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          booking_id: string
+          buddy_payout?: number
+          created_at?: string
+          id?: string
+          payment_intent_id: string
+          platform_fee?: number
+          released_at?: string | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string
+          buddy_payout?: number
+          created_at?: string
+          id?: string
+          payment_intent_id?: string
+          platform_fee?: number
+          released_at?: string | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escrow_transactions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escrow_transactions_payment_intent_id_fkey"
+            columns: ["payment_intent_id"]
+            isOneToOne: false
+            referencedRelation: "payment_intents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       experiences: {
         Row: {
           base_price: number
@@ -341,6 +401,53 @@ export type Database = {
             foreignKeyName: "messages_booking_id_fkey"
             columns: ["booking_id"]
             isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_intents: {
+        Row: {
+          amount: number
+          booking_id: string
+          charged_at: string | null
+          created_at: string
+          id: string
+          payment_details: Json | null
+          payment_method: string
+          status: Database["public"]["Enums"]["payment_status"]
+          tourist_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          booking_id: string
+          charged_at?: string | null
+          created_at?: string
+          id?: string
+          payment_details?: Json | null
+          payment_method?: string
+          status?: Database["public"]["Enums"]["payment_status"]
+          tourist_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string
+          charged_at?: string | null
+          created_at?: string
+          id?: string
+          payment_details?: Json | null
+          payment_method?: string
+          status?: Database["public"]["Enums"]["payment_status"]
+          tourist_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_intents_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
             referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
@@ -436,6 +543,44 @@ export type Database = {
           },
         ]
       }
+      transaction_history: {
+        Row: {
+          amount: number
+          booking_id: string
+          created_at: string
+          description: string | null
+          id: string
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          booking_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          transaction_type?: Database["public"]["Enums"]["transaction_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_history_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -474,6 +619,21 @@ export type Database = {
     Enums: {
       app_role: "tourist" | "buddy"
       booking_status: "pending" | "ongoing" | "completed" | "cancelled"
+      payment_status:
+        | "pending"
+        | "authorized"
+        | "charged"
+        | "in_escrow"
+        | "released"
+        | "refunded"
+        | "partially_refunded"
+      transaction_type:
+        | "charge"
+        | "refund"
+        | "partial_refund"
+        | "payout"
+        | "platform_fee"
+        | "penalty"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -603,6 +763,23 @@ export const Constants = {
     Enums: {
       app_role: ["tourist", "buddy"],
       booking_status: ["pending", "ongoing", "completed", "cancelled"],
+      payment_status: [
+        "pending",
+        "authorized",
+        "charged",
+        "in_escrow",
+        "released",
+        "refunded",
+        "partially_refunded",
+      ],
+      transaction_type: [
+        "charge",
+        "refund",
+        "partial_refund",
+        "payout",
+        "platform_fee",
+        "penalty",
+      ],
     },
   },
 } as const
