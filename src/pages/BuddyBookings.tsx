@@ -58,22 +58,27 @@ export default function BuddyBookings() {
     setProcessingBookingId(booking.id);
     try {
       // First charge the tourist and create escrow
-      await chargeAndCreateEscrow.mutateAsync({ bookingId: booking.id });
+      const result = await chargeAndCreateEscrow.mutateAsync({ bookingId: booking.id });
       
       // Then update booking status to ongoing
       await updateBookingStatus.mutateAsync({ bookingId: booking.id, status: "ongoing" });
       
       // Notify tourist
       if (user) {
+        const isLegacy = result?.isLegacy;
+        const messageContent = isLegacy
+          ? `Great news! I've accepted your booking for "${booking.experience?.name || "the experience"}" on ${format(new Date(booking.booking_date), "MMM d, yyyy")}. Looking forward to meeting you!`
+          : `Great news! I've accepted your booking for "${booking.experience?.name || "the experience"}" on ${format(new Date(booking.booking_date), "MMM d, yyyy")}. Your payment has been processed and held securely in escrow. Looking forward to meeting you!`;
+        
         await supabase.from("messages").insert({
           sender_id: user.id,
           receiver_id: booking.tourist_id,
-          content: `Great news! I've accepted your booking for "${booking.experience?.name || "the experience"}" on ${format(new Date(booking.booking_date), "MMM d, yyyy")}. Your payment has been processed and held securely in escrow. Looking forward to meeting you!`,
+          content: messageContent,
           booking_id: booking.id,
         });
       }
       
-      toast.success("Booking accepted! Payment charged and held in escrow.");
+      toast.success("Booking accepted!");
       refetch();
     } catch (error) {
       console.error("Error accepting booking:", error);
