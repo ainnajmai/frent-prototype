@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
@@ -9,11 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Send, Calendar, Clock, MessageCircle, Lock } from "lucide-react";
+import { Send, Calendar, MessageCircle, Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useConversations, useMessages, useUserBookings, canSendMessage, canSendMessageToUser, BookingInfo } from "@/hooks/useMessages";
-import { useProfileById } from "@/hooks/useProfile";
+import { useBookingChats, useBookingMessages, canSendChatMessage, BookingChatRoom } from "@/hooks/useBookingChats";
 import { format } from "date-fns";
 
 // Helper to format time to HH:MM AM/PM
@@ -30,123 +28,40 @@ const formatTimeDisplay = (time: string) => {
   return time;
 };
 
-interface GroupedConversation {
-  odUserId: string;
-  userName: string;
-  userAvatar: string | null;
-  bookings: BookingInfo[];
-  lastMessage: string;
-  lastMessageTime: string;
-  unread: boolean;
-}
-
 const TouristMessages = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, logout } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  
-  const { conversations, isLoading: loadingConversations } = useConversations();
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+
+  const { chatRooms, isLoading: loadingChats } = useBookingChats();
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
-  const { messages, sendMessage, isSending } = useMessages(selectedUserId);
-  const { data: userBookings = [] } = useUserBookings(selectedUserId);
+  const { messages, sendMessage, isSending } = useBookingMessages(selectedBookingId);
   const [newMessage, setNewMessage] = useState("");
 
-  // Get user profile for direct chat (when no existing conversation)
-  const { data: directChatProfile } = useProfileById(selectedUserId || undefined);
+  // Get selected chat room
+  const selectedRoom = chatRooms.find(r => r.bookingId === selectedBookingId);
 
-  // Group conversations by user and collect all their bookings
-  const groupedConversations = useMemo(() => {
-    const userMap = new Map<string, GroupedConversation>();
-    
-    for (const conv of conversations) {
-      if (!userMap.has(conv.otherUserId)) {
-        userMap.set(conv.otherUserId, {
-          odUserId: conv.otherUserId,
-          userName: conv.otherUserName,
-          userAvatar: conv.otherUserAvatar,
-          bookings: [],
-          lastMessage: conv.lastMessage,
-          lastMessageTime: conv.lastMessageTime,
-          unread: conv.unread,
-        });
-      }
-      
-      const existing = userMap.get(conv.otherUserId)!;
-      if (conv.booking && !existing.bookings.find(b => b.id === conv.booking?.id)) {
-        existing.bookings.push(conv.booking);
-      }
-      
-      // Update with latest message info
-      if (new Date(conv.lastMessageTime) > new Date(existing.lastMessageTime)) {
-        existing.lastMessage = conv.lastMessage;
-        existing.lastMessageTime = conv.lastMessageTime;
-        existing.unread = existing.unread || conv.unread;
-      }
-    }
-    
-    return Array.from(userMap.values());
-  }, [conversations]);
+  // Check if messaging is allowed for selected booking
+  const messagingAllowed = selectedRoom ? canSendChatMessage(selectedRoom.status) : false;
 
-  const selectedGrouped = groupedConversations.find(g => g.odUserId === selectedUserId);
-  
-  // Get selected booking info
-  const selectedBooking = useMemo(() => {
-    if (!selectedBookingId) return userBookings[0];
-    return userBookings.find(b => b.id === selectedBookingId) || userBookings[0];
-  }, [selectedBookingId, userBookings]);
-
-  // Check if messaging is allowed - allow if ANY booking between users allows it
-  const messagingAllowed = canSendMessageToUser(userBookings);
-
-  // Group messages by booking for display - include all bookings even without messages
-  const bookingsWithMessages = useMemo(() => {
-    const messageMap = new Map<string, typeof messages>();
-    
-    // Initialize with all bookings
-    for (const booking of userBookings) {
-      messageMap.set(booking.id, []);
-    }
-    
-    // Add messages to their respective bookings
-    for (const msg of messages) {
-      const bookingId = (msg as any).booking_id || 'general';
-      if (!messageMap.has(bookingId)) {
-        messageMap.set(bookingId, []);
-      }
-      messageMap.get(bookingId)!.push(msg);
-    }
-    
-    // Sort bookings by date (ascending - oldest first, newest at bottom)
-    const sortedBookings = [...userBookings].sort((a, b) => 
-      new Date(a.booking_date).getTime() - new Date(b.booking_date).getTime()
-    );
-    
-    return sortedBookings.map(booking => ({
-      booking,
-      messages: messageMap.get(booking.id) || []
-    }));
-  }, [messages, userBookings]);
-
-  // Check URL param for direct user chat
+  // Check URL param for direct booking chat
   useEffect(() => {
-    const userIdParam = searchParams.get("userId");
-    if (userIdParam) {
-      setSelectedUserId(userIdParam);
-    } else if (groupedConversations.length > 0 && !selectedUserId) {
-      setSelectedUserId(groupedConversations[0].odUserId);
+    const bookingIdParam = searchParams.get("bookingId");
+    if (bookingIdParam) {
+      setSelectedBookingId(bookingIdParam);
+    } else if (chatRooms.length > 0 && !selectedBookingId) {
+      setSelectedBookingId(chatRooms[0].bookingId);
     }
-  }, [searchParams, groupedConversations, selectedUserId]);
+  }, [searchParams, chatRooms, selectedBookingId]);
 
-  // Scroll to bottom when messages change or user is selected
+  // Scroll to bottom when messages change
   useEffect(() => {
-    // Use setTimeout to ensure DOM is updated before scrolling
     const timer = setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: "instant" });
     }, 100);
     return () => clearTimeout(timer);
-  }, [messages, selectedUserId]);
+  }, [messages, selectedBookingId]);
 
   const handleLogout = () => {
     logout();
@@ -154,22 +69,21 @@ const TouristMessages = () => {
   };
 
   const handleSendMessage = () => {
-    if (!newMessage.trim() || !selectedUserId || !messagingAllowed) return;
-    sendMessage({ content: newMessage.trim(), bookingId: selectedBookingId || selectedBooking?.id });
+    if (!newMessage.trim() || !selectedRoom || !messagingAllowed) return;
+    sendMessage({ content: newMessage.trim(), receiverId: selectedRoom.otherUserId });
     setNewMessage("");
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "confirmed":
       case "ongoing":
-        return "bg-nature/20 text-nature";
+        return "bg-nature/20 text-nature border-nature/30";
       case "pending":
-        return "bg-yellow-500/20 text-yellow-600";
+        return "bg-yellow-500/20 text-yellow-600 border-yellow-500/30";
       case "completed":
-        return "bg-muted text-muted-foreground";
+        return "bg-muted text-muted-foreground border-muted";
       default:
-        return "bg-secondary text-secondary-foreground";
+        return "bg-secondary text-secondary-foreground border-secondary";
     }
   };
 
@@ -177,42 +91,22 @@ const TouristMessages = () => {
     return format(new Date(dateString), "h:mm a");
   };
 
-  const formatLastMessageTime = (dateString: string) => {
+  const formatLastMessageTime = (dateString: string | null) => {
+    if (!dateString) return "";
     const date = new Date(dateString);
     const now = new Date();
     const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays === 0) return format(date, "h:mm a");
     if (diffDays === 1) return "Yesterday";
     return format(date, "MMM d");
   };
 
-  // Get display info for selected user (from conversation or direct profile)
-  const getSelectedUserInfo = () => {
-    if (selectedGrouped) {
-      return {
-        name: selectedGrouped.userName,
-        avatar: selectedGrouped.userAvatar,
-      };
-    }
-    if (directChatProfile) {
-      return {
-        name: directChatProfile.full_name || "User",
-        avatar: directChatProfile.avatar_url,
-      };
-    }
-    return null;
+  const formatBookingDate = (dateString: string) => {
+    return format(new Date(dateString), "MMM d, yyyy");
   };
 
-  const selectedUserInfo = getSelectedUserInfo();
-
-  // Get booking info for a message
-  const getBookingForMessage = (bookingId: string | null) => {
-    if (!bookingId) return null;
-    return userBookings.find(b => b.id === bookingId);
-  };
-
-  if (loadingConversations) {
+  if (loadingChats) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <PageBanner>
@@ -228,9 +122,6 @@ const TouristMessages = () => {
       </div>
     );
   }
-
-  // Show chat even if no conversations exist (for direct messaging)
-  const hasSelectedUser = selectedUserId && selectedUserInfo;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -252,205 +143,201 @@ const TouristMessages = () => {
       <TouristNavbar />
 
       <div className="container mx-auto px-6 py-6 flex-1">
-        {groupedConversations.length === 0 && !hasSelectedUser ? (
+        {chatRooms.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             <MessageCircle className="w-16 h-16 mx-auto mb-4 opacity-50" />
             <p className="mb-4 text-lg font-medium">No conversations yet</p>
-            <p className="text-sm">Messages will appear here once you have confirmed bookings with buddies.</p>
+            <p className="text-sm">Messages will appear here once you book an experience with a buddy.</p>
             <Button variant="outline" className="mt-4" onClick={() => navigate("/")}>
               Explore Tours
             </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-280px)]">
-            {/* Conversations List */}
+            {/* Chat Room List */}
             <Card className="shadow-card lg:col-span-1">
               <CardContent className="p-0">
                 <div className="p-4 border-b border-border">
                   <h3 className="font-semibold text-foreground">Conversations</h3>
                 </div>
                 <ScrollArea className="h-[calc(100vh-360px)]">
-                  {groupedConversations.map((conv) => (
+                  {chatRooms.map((room) => (
                     <div
-                      key={conv.odUserId}
-                      onClick={() => {
-                        setSelectedUserId(conv.odUserId);
-                        setSelectedBookingId(null);
-                      }}
+                      key={room.bookingId}
+                      onClick={() => setSelectedBookingId(room.bookingId)}
                       className={`p-4 border-b border-border cursor-pointer hover:bg-muted/50 transition-colors ${
-                        selectedUserId === conv.odUserId ? "bg-foreground/10 dark:bg-foreground/10" : ""
+                        selectedBookingId === room.bookingId ? "bg-foreground/10 dark:bg-foreground/10" : ""
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="relative">
-                          <Avatar className="w-12 h-12">
-                            <AvatarImage src={conv.userAvatar || undefined} />
-                            <AvatarFallback className="bg-secondary">
-                              {conv.userName.charAt(0)}
+                      <div className="flex items-start gap-3">
+                        <div className="relative flex-shrink-0">
+                          <Avatar className="w-10 h-10">
+                            <AvatarImage src={room.otherUserAvatar || undefined} />
+                            <AvatarFallback className="bg-secondary text-sm">
+                              {room.otherUserName.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
-                          {conv.unread && (
-                            <span className="absolute top-0 right-0 w-3 h-3 bg-nature rounded-full" />
+                          {room.unreadCount > 0 && (
+                            <span className="absolute -top-1 -right-1 w-5 h-5 bg-nature rounded-full text-xs flex items-center justify-center text-white font-medium">
+                              {room.unreadCount}
+                            </span>
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <p className="font-medium text-foreground truncate">{conv.userName}</p>
-                            <span className="text-xs text-muted-foreground">
-                              {formatLastMessageTime(conv.lastMessageTime)}
-                            </span>
+                          {/* Package name */}
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-semibold text-foreground truncate text-sm">
+                              {room.experienceName}
+                            </p>
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs py-0 capitalize flex-shrink-0 ${getStatusColor(room.status)}`}
+                            >
+                              {room.status}
+                            </Badge>
                           </div>
-                          <p className="text-sm text-muted-foreground truncate">{conv.lastMessage}</p>
-                          {conv.bookings.length > 0 && (
-                            <div className="flex items-center gap-1 mt-1">
-                              <Badge variant="outline" className="text-xs py-0">
-                                {conv.bookings.length} booking{conv.bookings.length > 1 ? "s" : ""}
-                              </Badge>
+                          
+                          {/* Buddy name & trip date */}
+                          <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                            <span className="truncate">{room.otherUserName}</span>
+                            <span>•</span>
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <Calendar className="w-3 h-3" />
+                              <span>{formatBookingDate(room.bookingDate)}</span>
+                            </div>
+                          </div>
+                          
+                          {/* Last message preview */}
+                          {room.lastMessage && (
+                            <div className="flex items-center justify-between gap-2 mt-1.5">
+                              <p className="text-xs text-muted-foreground truncate">
+                                {room.lastMessage}
+                              </p>
+                              <span className="text-xs text-muted-foreground flex-shrink-0">
+                                {formatLastMessageTime(room.lastMessageTime)}
+                              </span>
                             </div>
                           )}
                         </div>
                       </div>
                     </div>
                   ))}
-                  {groupedConversations.length === 0 && hasSelectedUser && (
-                    <div className="p-4 text-center text-muted-foreground text-sm">
-                      Start a new conversation
-                    </div>
-                  )}
                 </ScrollArea>
               </CardContent>
             </Card>
 
             {/* Chat Area */}
             <Card className="shadow-card lg:col-span-2 flex flex-col h-[calc(100vh-280px)]">
-              {hasSelectedUser ? (
+              {selectedRoom ? (
                 <>
-                  {/* Chat Header with User Info */}
+                  {/* Chat Header */}
                   <div className="p-4 border-b border-border flex-shrink-0">
-                    <div className="flex items-center gap-3">
-                      <Avatar className="w-10 h-10">
-                        <AvatarImage src={selectedUserInfo.avatar || undefined} />
-                        <AvatarFallback className="bg-secondary">
-                          {selectedUserInfo.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-semibold text-foreground">{selectedUserInfo.name}</p>
-                        <p className="text-xs text-muted-foreground">Local Buddy</p>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="w-10 h-10">
+                          <AvatarImage src={selectedRoom.otherUserAvatar || undefined} />
+                          <AvatarFallback className="bg-secondary">
+                            {selectedRoom.otherUserName.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-semibold text-foreground">{selectedRoom.otherUserName}</p>
+                          <p className="text-xs text-muted-foreground">Local Buddy</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-foreground">{selectedRoom.experienceName}</p>
+                        <div className="flex items-center gap-2 justify-end mt-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            {formatBookingDate(selectedRoom.bookingDate)} • {formatTimeDisplay(selectedRoom.startTime)}
+                          </span>
+                          <Badge 
+                            variant="outline" 
+                            className={`text-xs py-0 capitalize ${getStatusColor(selectedRoom.status)}`}
+                          >
+                            {selectedRoom.status}
+                          </Badge>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Messages - Grouped by Trip */}
+                  {/* Messages */}
                   <ScrollArea className="flex-1 min-h-0">
-                    <div className="p-4 space-y-2">
-                      {bookingsWithMessages.length === 0 ? (
+                    <div className="p-4 space-y-3">
+                      {messages.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
                           <p>No messages yet. Start the conversation!</p>
                         </div>
                       ) : (
-                        <>
-                          {bookingsWithMessages.map(({ booking, messages: msgs }) => {
-                            const isSelected = selectedBookingId === booking.id || (!selectedBookingId && booking.id === userBookings[0]?.id);
-                            return (
-                            <div key={booking.id}>
-                              {/* Trip separator - always shown */}
-                              <div 
-                                className={`flex items-center gap-2 my-4 cursor-pointer transition-all ${isSelected ? "scale-[1.02]" : ""}`}
-                                onClick={() => setSelectedBookingId(booking.id)}
+                        messages.map((msg) => (
+                          <div
+                            key={msg.id}
+                            className={`flex ${msg.sender_id === user?.id ? "justify-end" : "justify-start"}`}
+                          >
+                            <div
+                              className={`max-w-[70%] rounded-2xl px-4 py-2 ${
+                                msg.sender_id === user?.id
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-muted text-foreground"
+                              }`}
+                            >
+                              <p className="text-sm">{msg.content}</p>
+                              <p
+                                className={`text-xs mt-1 ${
+                                  msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
+                                }`}
                               >
-                                <Separator className={`flex-1 ${isSelected ? "bg-primary" : ""}`} />
-                                <div className={`px-4 py-2 rounded-lg text-xs flex items-center gap-2 flex-shrink-0 transition-all ${
-                                  isSelected 
-                                    ? "bg-primary/20 border-2 border-primary text-foreground ring-2 ring-primary/20" 
-                                    : "bg-muted text-muted-foreground hover:bg-muted/80"
-                                }`}>
-                                  <span className="font-semibold text-foreground">{booking.experience_name}</span>
-                                  <span>•</span>
-                                  <Calendar className="w-3 h-3" />
-                                  <span>{format(new Date(booking.booking_date), "MMM d, yyyy")}</span>
-                                  <span>•</span>
-                                  <Clock className="w-3 h-3" />
-                                  <span>{formatTimeDisplay(booking.start_time)}</span>
-                                  <Badge 
-                                    variant="secondary"
-                                    className={`text-xs py-0 ml-1 ${getStatusColor(booking.status)}`}
-                                  >
-                                    {booking.status}
-                                  </Badge>
-                                </div>
-                                <Separator className={`flex-1 ${isSelected ? "bg-primary" : ""}`} />
-                              </div>
-                              
-                              {/* Messages for this trip */}
-                              {msgs.length === 0 ? (
-                                <div className="text-center py-4 text-muted-foreground text-sm">
-                                  No messages for this trip yet
-                                </div>
-                              ) : (
-                                msgs.map((message) => (
-                                  <div
-                                    key={message.id}
-                                    className={`flex ${message.sender_id === user?.id ? "justify-end" : "justify-start"} mb-3`}
-                                  >
-                                    <div
-                                      className={`max-w-[70%] rounded-2xl px-4 py-2 ${
-                                        message.sender_id === user?.id
-                                          ? "bg-primary text-primary-foreground"
-                                          : "bg-muted text-foreground"
-                                      }`}
-                                    >
-                                      <p className="text-sm">{message.content}</p>
-                                      <p
-                                        className={`text-xs mt-1 ${
-                                          message.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
-                                        }`}
-                                      >
-                                        {formatMessageTime(message.created_at)}
-                                      </p>
-                                    </div>
-                                  </div>
-                                ))
-                              )}
+                                {formatMessageTime(msg.created_at)}
+                              </p>
                             </div>
-                          )})}
-
-                        </>
+                          </div>
+                        ))
                       )}
                       <div ref={messagesEndRef} />
                     </div>
                   </ScrollArea>
 
                   {/* Message Input */}
-                  <div className="p-4 border-t border-border">
+                  <div className="p-4 border-t border-border flex-shrink-0">
                     {messagingAllowed ? (
-                      <div className="flex gap-3">
+                      <div className="flex gap-2">
                         <Input
-                          placeholder="Type a message..."
                           value={newMessage}
                           onChange={(e) => setNewMessage(e.target.value)}
-                          onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
+                          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+                          placeholder="Type your message..."
                           className="flex-1"
                           disabled={isSending}
                         />
-                        <Button onClick={handleSendMessage} size="icon" disabled={isSending || !newMessage.trim()}>
-                          <Send className="w-5 h-5" />
+                        <Button 
+                          onClick={handleSendMessage} 
+                          size="icon"
+                          disabled={isSending || !newMessage.trim()}
+                        >
+                          <Send className="w-4 h-4" />
                         </Button>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-center gap-2 py-2 text-muted-foreground">
+                      <div className="flex items-center justify-center gap-2 text-muted-foreground py-2">
                         <Lock className="w-4 h-4" />
                         <span className="text-sm">
-                          Messaging is only available for ongoing trips and up to 12 hours after completion.
+                          {selectedRoom.status === "completed" 
+                            ? "Chat closed - booking completed over 12 hours ago"
+                            : "Chat not available for this booking status"
+                          }
                         </span>
                       </div>
                     )}
                   </div>
                 </>
               ) : (
-                <CardContent className="flex-1 flex items-center justify-center">
-                  <p className="text-muted-foreground">Select a conversation to start messaging</p>
-                </CardContent>
+                <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                  <div className="text-center">
+                    <MessageCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Select a conversation to start chatting</p>
+                  </div>
+                </div>
               )}
             </Card>
           </div>
