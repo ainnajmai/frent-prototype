@@ -479,12 +479,22 @@ const MyBooking = () => {
                   )}
 
                   <div className="flex items-center gap-3 mt-4">
-                    <Avatar className="w-10 h-10">
-                      <AvatarImage src={buddyAvatar || undefined} alt={buddyName} />
-                      <AvatarFallback>{buddyName.charAt(0)}</AvatarFallback>
-                    </Avatar>
+                    <button
+                      onClick={() => navigate(`/view-buddy/${booking.buddy_id}`)}
+                      className="group"
+                    >
+                      <Avatar className="w-10 h-10 ring-2 ring-transparent group-hover:ring-primary transition-all">
+                        <AvatarImage src={buddyAvatar || undefined} alt={buddyName} />
+                        <AvatarFallback>{buddyName.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                    </button>
                     <div>
-                      <p className="text-sm font-medium text-foreground">{buddyName}</p>
+                      <button
+                        onClick={() => navigate(`/view-buddy/${booking.buddy_id}`)}
+                        className="text-sm font-medium text-foreground hover:text-primary transition-colors"
+                      >
+                        {buddyName}
+                      </button>
                       {showRating && hasReview && (
                         <div className="flex items-center gap-1">
                           {[...Array(5)].map((_, i) => (

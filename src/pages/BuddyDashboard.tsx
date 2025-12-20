@@ -121,7 +121,7 @@ const BuddyDashboard = () => {
                     />
                     <ChartTooltip 
                       content={<ChartTooltipContent />}
-                      formatter={(value) => [`RM ${value}`, "Revenue"]}
+                      formatter={(value) => [`RM ${value}`, ""]}
                     />
                     <Bar 
                       dataKey="revenue" 
