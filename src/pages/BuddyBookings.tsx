@@ -330,7 +330,7 @@ export default function BuddyBookings() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-3 text-sm font-medium transition-colors relative ${
                   activeTab === tab.id
-                    ? "text-primary"
+                    ? "text-nature dark:text-emerald-400"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -339,14 +339,14 @@ export default function BuddyBookings() {
                   <Badge
                     variant="secondary"
                     className={`ml-2 text-xs ${
-                      activeTab === tab.id ? "bg-primary/10 text-primary" : ""
+                      activeTab === tab.id ? "bg-nature/10 text-nature dark:bg-emerald-400/20 dark:text-emerald-400" : ""
                     }`}
                   >
                     {tab.count}
                   </Badge>
                 )}
                 {activeTab === tab.id && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-nature dark:bg-emerald-400" />
                 )}
               </button>
             ))}

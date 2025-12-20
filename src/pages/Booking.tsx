@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Star, CalendarIcon, Loader2 } from "lucide-react";
+import { Star, CalendarIcon, Loader2, LogIn, Info } from "lucide-react";
 import { toast } from "sonner";
 import { format, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -71,11 +71,8 @@ const Booking = () => {
     });
   };
 
-  useEffect(() => {
-    if (!isLoggedIn) {
-      setShowLoginDialog(true);
-    }
-  }, [isLoggedIn]);
+  // Remove auto-show login dialog - let user browse freely
+  // Dialog will only show when trying to continue to payment
 
   const toggleAddon = (addonId: string) => {
     setSelectedAddons(prev =>
@@ -188,21 +185,21 @@ const Booking = () => {
 
   return (
     <div className="min-h-screen bg-background pb-10">
-      {/* Login Dialog */}
+      {/* Login Required Dialog - only shows when trying to pay */}
       <Dialog open={showLoginDialog} onOpenChange={setShowLoginDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Login Required</DialogTitle>
             <DialogDescription>
-              Please log in to book this experience and continue with your reservation.
+              You need to log in to complete your booking. Please log in or create an account to continue with your reservation.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setShowLoginDialog(false)}>
-              Cancel
+              Continue Browsing
             </Button>
             <Button onClick={() => navigate("/login")}>
-              Log in
+              Log in / Sign up
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -212,6 +209,28 @@ const Booking = () => {
       
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-3xl mx-auto space-y-6">
+          {/* Login hint banner for non-logged-in users */}
+          {!isLoggedIn && (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <LogIn className="w-5 h-5 text-primary flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm text-foreground">
+                      <span className="font-medium">Not logged in.</span> You can browse this experience, but you'll need to{" "}
+                      <button 
+                        onClick={() => navigate("/login")}
+                        className="text-primary font-medium hover:underline"
+                      >
+                        log in
+                      </button>{" "}
+                      to complete your booking.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
           {/* Service Image */}
           {service.experience.image_url && (
             <Card className="overflow-hidden shadow-card">
@@ -223,19 +242,27 @@ const Booking = () => {
             </Card>
           )}
 
-          {/* Guide Profile */}
+          {/* Guide Profile - Clickable to view buddy profile */}
           <Card className="overflow-hidden shadow-card">
             <CardContent className="p-6">
               <div className="flex flex-col sm:flex-row gap-6">
-                <div className="flex-shrink-0">
-                  <Avatar className="w-24 h-24">
+                <button 
+                  onClick={() => navigate(`/view-buddy/${service.buddy_id}`)}
+                  className="flex-shrink-0 group"
+                >
+                  <Avatar className="w-24 h-24 ring-2 ring-transparent group-hover:ring-primary transition-all">
                     <AvatarImage src={buddyAvatar || undefined} alt={buddyName} />
                     <AvatarFallback className="text-2xl">{buddyName.charAt(0)}</AvatarFallback>
                   </Avatar>
-                </div>
+                </button>
                 <div className="flex-1 space-y-3">
                   <div>
-                    <h3 className="text-2xl font-heading font-bold text-foreground">{buddyName}</h3>
+                    <button 
+                      onClick={() => navigate(`/view-buddy/${service.buddy_id}`)}
+                      className="text-2xl font-heading font-bold text-foreground hover:text-primary transition-colors text-left"
+                    >
+                      {buddyName}
+                    </button>
                     <div className="flex items-center gap-2 mt-2">
                       <div className="flex items-center gap-1">
                         <Star className="w-4 h-4 fill-nature text-nature" />
