@@ -102,6 +102,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const adminLogin = async (email: string, password: string) => {
     try {
+      setIsAdminLoading(true);
+      
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -118,18 +120,27 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           .eq('role', 'admin')
           .maybeSingle();
 
-        if (roleError) throw roleError;
+        if (roleError) {
+          console.error('Role check error:', roleError);
+          await supabase.auth.signOut();
+          throw new Error('Failed to verify admin status.');
+        }
 
         if (!roleData) {
           await supabase.auth.signOut();
           throw new Error('Access denied. Admin privileges required.');
         }
 
+        // Set state synchronously before returning
+        setAdminUser(data.user);
+        setAdminSession(data.session);
         setIsAdmin(true);
+        setIsAdminLoading(false);
       }
 
       return { error: null };
     } catch (error) {
+      setIsAdminLoading(false);
       return { error: error as Error };
     }
   };
