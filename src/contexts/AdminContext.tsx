@@ -26,29 +26,67 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isAdminLoading, setIsAdminLoading] = useState(true);
 
   useEffect(() => {
-    const checkAdminStatus = async (userId: string) => {
-      const { data, error } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .eq('role', 'admin')
-        .maybeSingle();
+    let isMounted = true;
 
-      if (error) {
-        console.error('Error checking admin status:', error);
+    const checkAdminStatus = async (userId: string): Promise<boolean> => {
+      try {
+        const { data, error } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .eq('role', 'admin')
+          .maybeSingle();
+
+        if (error) {
+          console.error('Error checking admin status:', error);
+          return false;
+        }
+        return !!data;
+      } catch (err) {
+        console.error('Error in checkAdminStatus:', err);
         return false;
       }
-      return !!data;
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+    // Check initial session first
+    const initializeAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (!isMounted) return;
+        
         setAdminSession(session);
         setAdminUser(session?.user ?? null);
 
         if (session?.user) {
           const adminStatus = await checkAdminStatus(session.user.id);
-          setIsAdmin(adminStatus);
+          if (isMounted) {
+            setIsAdmin(adminStatus);
+          }
+        }
+      } catch (err) {
+        console.error('Error initializing auth:', err);
+      } finally {
+        if (isMounted) {
+          setIsAdminLoading(false);
+        }
+      }
+    };
+
+    initializeAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (!isMounted) return;
+        
+        setAdminSession(session);
+        setAdminUser(session?.user ?? null);
+
+        if (session?.user) {
+          const adminStatus = await checkAdminStatus(session.user.id);
+          if (isMounted) {
+            setIsAdmin(adminStatus);
+          }
         } else {
           setIsAdmin(false);
         }
@@ -56,19 +94,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     );
 
-    // Check initial session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setAdminSession(session);
-      setAdminUser(session?.user ?? null);
-
-      if (session?.user) {
-        const adminStatus = await checkAdminStatus(session.user.id);
-        setIsAdmin(adminStatus);
-      }
-      setIsAdminLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const adminLogin = async (email: string, password: string) => {
