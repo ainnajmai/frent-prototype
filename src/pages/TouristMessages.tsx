@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -130,6 +131,7 @@ const TouristMessages = () => {
           <span>Messages</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <ModeSwitcher />
             <button
               onClick={handleLogout}
               className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"

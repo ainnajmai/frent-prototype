@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { DollarSign, CheckCircle, Star, TrendingUp, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyStats, useRecentPayments, useWeeklyRevenue } from "@/hooks/useBuddyStats";
@@ -23,10 +25,19 @@ const chartConfig = {
 
 const BuddyDashboard = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, activeMode, isLoggedIn } = useAuth();
   const { data: stats, isLoading: statsLoading } = useBuddyStats();
   const { data: recentPayments, isLoading: paymentsLoading } = useRecentPayments();
   const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue();
+
+  // Redirect to home if not in buddy mode
+  useEffect(() => {
+    if (!isLoggedIn) {
+      navigate("/login");
+    } else if (activeMode !== "buddy") {
+      navigate("/");
+    }
+  }, [activeMode, isLoggedIn, navigate]);
 
   const handleLogout = () => {
     logout();
@@ -40,6 +51,7 @@ const BuddyDashboard = () => {
           <span>Local Buddy Dashboard</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <ModeSwitcher />
             <button
               onClick={handleLogout}
               className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"

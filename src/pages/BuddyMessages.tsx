@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { Send, Calendar, MessageCircle, Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBookingChats, useBookingMessages, canSendChatMessage, BookingChatRoom } from "@/hooks/useBookingChats";
@@ -130,6 +131,7 @@ export default function BuddyMessages() {
           <span>Messages</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <ModeSwitcher />
             <button
               onClick={handleLogout}
               className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
