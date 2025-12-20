@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
+import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { Button } from "@/components/ui/button";
 import { LogOut, Star, Clock, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,7 +11,7 @@ import { useAvailableServices } from "@/hooks/useBuddyServices";
 
 const Home = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, logout } = useAuth();
+  const { isLoggedIn, logout, activeMode } = useAuth();
   const { data: availableServices, isLoading } = useAvailableServices();
 
   const handleAuthAction = () => {
@@ -21,14 +23,15 @@ const Home = () => {
   };
 
   const handleServiceSelect = (service: typeof availableServices extends (infer T)[] ? T : never) => {
-    if (!isLoggedIn) {
-      navigate("/login");
-      return;
-    }
-
-    // Navigate directly to the booking page with the service details
+    // Allow browsing even if not logged in - booking page will handle login prompt
     navigate(`/booking?serviceId=${service.service?.id}&buddyId=${service.service?.buddy_id}&experienceId=${service.id}`);
   };
+
+  // If user is in buddy mode, redirect to buddy dashboard
+  if (isLoggedIn && activeMode === "buddy") {
+    navigate("/buddy-dashboard");
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -38,15 +41,18 @@ const Home = () => {
           <div className="flex items-center gap-3">
             <ThemeToggle />
             {isLoggedIn ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleAuthAction}
-                className="text-primary-foreground hover:bg-primary-foreground/20"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Logout
-              </Button>
+              <>
+                <ModeSwitcher />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleAuthAction}
+                  className="text-primary-foreground hover:bg-primary-foreground/20"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </Button>
+              </>
             ) : (
               <button
                 onClick={handleAuthAction}
@@ -59,7 +65,8 @@ const Home = () => {
         </div>
       </PageBanner>
 
-      {isLoggedIn && <TouristNavbar />}
+      {isLoggedIn && activeMode === "tourist" && <TouristNavbar />}
+      {isLoggedIn && activeMode === "buddy" && <BuddyNavbar />}
 
       <div className="container mx-auto px-6 py-10">
         <div className="max-w-4xl mx-auto">

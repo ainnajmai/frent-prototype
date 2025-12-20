@@ -7,13 +7,11 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/contexts/AuthContext";
-import { Users, MapPin, Check, Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
 import frentLogoText from "@/assets/frent-logo-text.png";
 import frentLogoIcon from "@/assets/frent-logo-icon.png";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-
-type UserRole = "tourist" | "buddy";
 
 const authSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
@@ -27,7 +25,6 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [isLogin, setIsLogin] = useState(true);
-  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
@@ -71,11 +68,6 @@ const Login = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!selectedRole) {
-      toast.error("Please select your role");
-      return;
-    }
 
     // Validate input
     const result = authSchema.safeParse({ email, password });
@@ -105,7 +97,7 @@ const Login = () => {
         }
         toast.success("Welcome back!");
       } else {
-        const { error } = await signup(email, password, fullName, selectedRole);
+        const { error } = await signup(email, password, fullName);
         if (error) {
           if (error.message.includes("already registered")) {
             toast.error("This email is already registered. Please sign in instead.");
@@ -118,11 +110,8 @@ const Login = () => {
         toast.success("Account created successfully!");
       }
       
-      if (selectedRole === "tourist") {
-        navigate("/");
-      } else {
-        navigate("/buddy-dashboard");
-      }
+      // Always navigate to home - user starts as tourist by default
+      navigate("/");
     } catch (err) {
       toast.error("An unexpected error occurred");
     } finally {
@@ -247,84 +236,6 @@ const Login = () => {
               <p className="text-muted-foreground">
                 Your chill local friend meets sleek travel tech
               </p>
-            </div>
-          </div>
-
-          {/* Role Selection */}
-          <div className="space-y-3">
-            <p className="text-center text-lg font-medium text-foreground">
-              I am a
-            </p>
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => setSelectedRole("tourist")}
-                className={`relative p-6 rounded-xl border-2 transition-all ${
-                  selectedRole === "tourist"
-                    ? "border-primary bg-primary/5"
-                    : "border-border bg-card hover:border-primary/50"
-                }`}
-              >
-                {selectedRole === "tourist" && (
-                  <div className="absolute top-2 right-2">
-                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="w-4 h-4 text-primary-foreground" />
-                    </div>
-                  </div>
-                )}
-                <div className="flex flex-col items-center gap-3">
-                  <div className={`w-14 h-14 rounded-full flex items-center justify-center ${
-                    selectedRole === "tourist" ? "bg-primary/20" : "bg-muted"
-                  }`}>
-                    <Users className={`w-7 h-7 ${
-                      selectedRole === "tourist" ? "text-primary" : "text-muted-foreground"
-                    }`} />
-                  </div>
-                  <span className={`font-semibold ${
-                    selectedRole === "tourist" ? "text-primary" : "text-foreground"
-                  }`}>
-                    Tourist
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Explore local experiences
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedRole("buddy")}
-                className={`relative p-6 rounded-xl border-2 transition-all ${
-                  selectedRole === "buddy"
-                    ? "border-primary bg-primary/5"
-                    : "border-border bg-card hover:border-primary/50"
-                }`}
-              >
-                {selectedRole === "buddy" && (
-                  <div className="absolute top-2 right-2">
-                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="w-4 h-4 text-primary-foreground" />
-                    </div>
-                  </div>
-                )}
-                <div className="flex flex-col items-center gap-3">
-                  <div className={`w-14 h-14 rounded-full flex items-center justify-center ${
-                    selectedRole === "buddy" ? "bg-primary/20" : "bg-muted"
-                  }`}>
-                    <MapPin className={`w-7 h-7 ${
-                      selectedRole === "buddy" ? "text-primary" : "text-muted-foreground"
-                    }`} />
-                  </div>
-                  <span className={`font-semibold ${
-                    selectedRole === "buddy" ? "text-primary" : "text-foreground"
-                  }`}>
-                    Local Buddy
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Share your expertise
-                  </span>
-                </div>
-              </button>
             </div>
           </div>
 

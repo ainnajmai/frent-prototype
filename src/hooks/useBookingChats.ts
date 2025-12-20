@@ -70,25 +70,27 @@ export const sortChatRooms = (rooms: BookingChatRoom[]): BookingChatRoom[] => {
   });
 };
 
+// Hook to fetch chats based on active mode
 export const useBookingChats = () => {
-  const { user } = useAuth();
+  const { user, activeMode } = useAuth();
   const [chatRooms, setChatRooms] = useState<BookingChatRoom[]>([]);
 
   const fetchChatRooms = async (): Promise<BookingChatRoom[]> => {
     if (!user) return [];
 
-    // First check if current user is a buddy
-    const { data: buddyProfile } = await supabase
-      .from('buddy_profiles')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    // Fetch all bookings for this user (either as tourist or buddy)
+    // Fetch based on active mode
     let bookingsQuery;
     
-    if (buddyProfile) {
-      // User is a buddy - fetch bookings where they are the buddy
+    if (activeMode === "buddy") {
+      // In Buddy mode - fetch bookings where user is the buddy
+      const { data: buddyProfile } = await supabase
+        .from('buddy_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!buddyProfile) return [];
+
       bookingsQuery = supabase
         .from('bookings')
         .select(`
@@ -104,7 +106,7 @@ export const useBookingChats = () => {
         .eq('buddy_id', buddyProfile.id)
         .in('status', ['pending', 'ongoing', 'completed']);
     } else {
-      // User is a tourist - fetch their bookings
+      // In Tourist mode - fetch bookings where user is the tourist
       bookingsQuery = supabase
         .from('bookings')
         .select(`
@@ -132,9 +134,9 @@ export const useBookingChats = () => {
     const rooms: BookingChatRoom[] = [];
 
     for (const booking of bookings) {
-      // Determine the other user's ID
+      // Determine the other user's ID based on mode
       let otherUserId: string;
-      if (buddyProfile) {
+      if (activeMode === "buddy") {
         otherUserId = (booking as any).tourist_id;
       } else {
         otherUserId = (booking as any).buddy_profiles?.user_id;
@@ -182,7 +184,7 @@ export const useBookingChats = () => {
   };
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['booking-chats', user?.id],
+    queryKey: ['booking-chats', user?.id, activeMode],
     queryFn: fetchChatRooms,
     enabled: !!user,
   });

@@ -158,6 +158,7 @@ export type Database = {
           created_at: string
           id: string
           is_verified: boolean | null
+          onboarding_completed: boolean | null
           rating: number | null
           specialties: string[] | null
           total_reviews: number | null
@@ -170,6 +171,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_verified?: boolean | null
+          onboarding_completed?: boolean | null
           rating?: number | null
           specialties?: string[] | null
           total_reviews?: number | null
@@ -182,6 +184,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_verified?: boolean | null
+          onboarding_completed?: boolean | null
           rating?: number | null
           specialties?: string[] | null
           total_reviews?: number | null

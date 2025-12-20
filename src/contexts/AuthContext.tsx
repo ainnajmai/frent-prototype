@@ -3,26 +3,41 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
 type AppRole = "tourist" | "buddy";
+type ActiveMode = "tourist" | "buddy";
 
 interface AuthContextType {
   isLoggedIn: boolean;
   user: User | null;
   session: Session | null;
-  userRole: AppRole | null;
+  userRoles: AppRole[];
+  activeMode: ActiveMode;
   loading: boolean;
+  hasBuddyRole: boolean;
+  hasTouristRole: boolean;
+  buddyOnboardingCompleted: boolean;
   login: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signup: (email: string, password: string, fullName: string, role: AppRole) => Promise<{ error: Error | null }>;
+  signup: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   logout: () => Promise<void>;
-  setUserRole: (role: AppRole) => Promise<void>;
+  switchToMode: (mode: ActiveMode) => void;
+  addBuddyRole: () => Promise<{ error: Error | null }>;
+  completeBuddyOnboarding: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper to get active mode from localStorage
+const getStoredActiveMode = (): ActiveMode => {
+  const stored = localStorage.getItem("activeMode");
+  return stored === "buddy" ? "buddy" : "tourist";
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [userRole, setUserRoleState] = useState<AppRole | null>(null);
+  const [userRoles, setUserRoles] = useState<AppRole[]>([]);
+  const [activeMode, setActiveMode] = useState<ActiveMode>(getStoredActiveMode());
   const [loading, setLoading] = useState(true);
+  const [buddyOnboardingCompleted, setBuddyOnboardingCompleted] = useState(false);
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -34,10 +49,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Defer role fetching with setTimeout to avoid deadlock
         if (session?.user) {
           setTimeout(() => {
-            fetchUserRole(session.user.id);
+            fetchUserRoles(session.user.id);
           }, 0);
         } else {
-          setUserRoleState(null);
+          setUserRoles([]);
+          setBuddyOnboardingCompleted(false);
         }
       }
     );
@@ -47,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchUserRole(session.user.id);
+        fetchUserRoles(session.user.id);
       }
       setLoading(false);
     });
@@ -55,24 +71,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const fetchUserRole = async (userId: string) => {
+  const fetchUserRoles = async (userId: string) => {
     try {
-      const { data, error } = await supabase
+      // Fetch all roles for the user
+      const { data: rolesData, error: rolesError } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", userId)
-        .maybeSingle();
+        .eq("user_id", userId);
 
-      if (error) {
-        console.error("Error fetching user role:", error);
+      if (rolesError) {
+        console.error("Error fetching user roles:", rolesError);
         return;
       }
 
-      if (data) {
-        setUserRoleState(data.role as AppRole);
+      const roles = rolesData?.map(r => r.role as AppRole) || [];
+      setUserRoles(roles);
+
+      // If user has buddy role, check if onboarding is completed
+      if (roles.includes("buddy")) {
+        const { data: buddyProfile } = await supabase
+          .from("buddy_profiles")
+          .select("onboarding_completed")
+          .eq("user_id", userId)
+          .maybeSingle();
+        
+        setBuddyOnboardingCompleted(buddyProfile?.onboarding_completed || false);
       }
     } catch (err) {
-      console.error("Error in fetchUserRole:", err);
+      console.error("Error in fetchUserRoles:", err);
     }
   };
 
@@ -88,7 +114,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const signup = async (email: string, password: string, fullName: string, role: AppRole) => {
+  // Signup without role selection - users start as tourists by default
+  const signup = async (email: string, password: string, fullName: string) => {
     try {
       const redirectUrl = `${window.location.origin}/`;
       
@@ -107,28 +134,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return { error: error as Error };
       }
 
-      // If signup successful and user exists, add their role
+      // If signup successful and user exists, add tourist role by default
       if (data.user) {
         const { error: roleError } = await supabase
           .from("user_roles")
-          .insert({ user_id: data.user.id, role });
+          .insert({ user_id: data.user.id, role: "tourist" as AppRole });
 
         if (roleError) {
-          console.error("Error adding user role:", roleError);
+          console.error("Error adding tourist role:", roleError);
         }
 
-        // If buddy role, create buddy_profile
-        if (role === "buddy") {
-          const { error: buddyError } = await supabase
-            .from("buddy_profiles")
-            .insert({ user_id: data.user.id });
-
-          if (buddyError) {
-            console.error("Error creating buddy profile:", buddyError);
-          }
-        }
-
-        setUserRoleState(role);
+        setUserRoles(["tourist"]);
       }
 
       return { error: null };
@@ -139,56 +155,76 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     try {
-      setUserRoleState(null);
+      setUserRoles([]);
       setUser(null);
       setSession(null);
+      setBuddyOnboardingCompleted(false);
       await supabase.auth.signOut();
     } catch (error) {
       console.error("Error signing out:", error);
     }
   };
 
-  const setUserRole = async (role: AppRole) => {
+  const switchToMode = (mode: ActiveMode) => {
+    setActiveMode(mode);
+    localStorage.setItem("activeMode", mode);
+  };
+
+  const addBuddyRole = async () => {
+    if (!user) return { error: new Error("Not authenticated") };
+
+    try {
+      // Check if buddy role already exists
+      const existingRole = userRoles.includes("buddy");
+      if (existingRole) {
+        return { error: null };
+      }
+
+      // Add buddy role
+      const { error: roleError } = await supabase
+        .from("user_roles")
+        .insert({ user_id: user.id, role: "buddy" as AppRole });
+
+      if (roleError) {
+        console.error("Error adding buddy role:", roleError);
+        return { error: roleError as Error };
+      }
+
+      // Create buddy profile
+      const { error: buddyError } = await supabase
+        .from("buddy_profiles")
+        .insert({ user_id: user.id, onboarding_completed: false });
+
+      if (buddyError) {
+        console.error("Error creating buddy profile:", buddyError);
+      }
+
+      setUserRoles(prev => [...prev, "buddy"]);
+      setBuddyOnboardingCompleted(false);
+      
+      return { error: null };
+    } catch (err) {
+      return { error: err as Error };
+    }
+  };
+
+  const completeBuddyOnboarding = async () => {
     if (!user) return;
 
     try {
-      // Check if role already exists
-      const { data: existingRole } = await supabase
-        .from("user_roles")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("role", role)
-        .maybeSingle();
+      const { error } = await supabase
+        .from("buddy_profiles")
+        .update({ onboarding_completed: true })
+        .eq("user_id", user.id);
 
-      if (!existingRole) {
-        const { error } = await supabase
-          .from("user_roles")
-          .insert({ user_id: user.id, role });
-
-        if (error) {
-          console.error("Error setting user role:", error);
-          return;
-        }
-
-        // If buddy role, create buddy_profile if doesn't exist
-        if (role === "buddy") {
-          const { data: existingBuddy } = await supabase
-            .from("buddy_profiles")
-            .select("id")
-            .eq("user_id", user.id)
-            .maybeSingle();
-
-          if (!existingBuddy) {
-            await supabase
-              .from("buddy_profiles")
-              .insert({ user_id: user.id });
-          }
-        }
+      if (error) {
+        console.error("Error completing onboarding:", error);
+        return;
       }
 
-      setUserRoleState(role);
+      setBuddyOnboardingCompleted(true);
     } catch (err) {
-      console.error("Error in setUserRole:", err);
+      console.error("Error in completeBuddyOnboarding:", err);
     }
   };
 
@@ -198,12 +234,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isLoggedIn: !!session,
         user,
         session,
-        userRole,
+        userRoles,
+        activeMode,
         loading,
+        hasBuddyRole: userRoles.includes("buddy"),
+        hasTouristRole: userRoles.includes("tourist"),
+        buddyOnboardingCompleted,
         login,
         signup,
         logout,
-        setUserRole,
+        switchToMode,
+        addBuddyRole,
+        completeBuddyOnboarding,
       }}
     >
       {children}
