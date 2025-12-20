@@ -620,7 +620,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "tourist" | "buddy"
+      app_role: "tourist" | "buddy" | "admin"
       booking_status: "pending" | "ongoing" | "completed" | "cancelled"
       payment_status:
         | "pending"
@@ -764,7 +764,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["tourist", "buddy"],
+      app_role: ["tourist", "buddy", "admin"],
       booking_status: ["pending", "ongoing", "completed", "cancelled"],
       payment_status: [
         "pending",
