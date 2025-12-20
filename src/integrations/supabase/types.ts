@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_activity_logs: {
+        Row: {
+          action_type: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          id: string
+          target_id: string | null
+          target_type: string
+        }
+        Insert: {
+          action_type: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action_type?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           booking_date: string
@@ -278,6 +308,80 @@ export type Database = {
           },
         ]
       }
+      chat_flags: {
+        Row: {
+          action_taken: string | null
+          created_at: string
+          flagged_by: string
+          id: string
+          message_id: string
+          reason: string
+          reviewed_by: string | null
+          status: string
+        }
+        Insert: {
+          action_taken?: string | null
+          created_at?: string
+          flagged_by: string
+          id?: string
+          message_id: string
+          reason: string
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          action_taken?: string | null
+          created_at?: string
+          flagged_by?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_flags_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_moderation: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string
+          id: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       escrow_transactions: {
         Row: {
           amount: number
@@ -334,36 +438,42 @@ export type Database = {
       }
       experiences: {
         Row: {
+          approval_status: string | null
           base_price: number
           created_at: string
           description: string | null
           duration: string | null
           id: string
           image_url: string | null
+          is_approved: boolean | null
           location: string | null
           name: string
           tags: string[] | null
           updated_at: string
         }
         Insert: {
+          approval_status?: string | null
           base_price?: number
           created_at?: string
           description?: string | null
           duration?: string | null
           id?: string
           image_url?: string | null
+          is_approved?: boolean | null
           location?: string | null
           name: string
           tags?: string[] | null
           updated_at?: string
         }
         Update: {
+          approval_status?: string | null
           base_price?: number
           created_at?: string
           description?: string | null
           duration?: string | null
           id?: string
           image_url?: string | null
+          is_approved?: boolean | null
           location?: string | null
           name?: string
           tags?: string[] | null
@@ -460,37 +570,105 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          chat_disabled: boolean | null
           created_at: string
           email: string | null
           full_name: string | null
           id: string
+          is_suspended: boolean | null
           location: string | null
           phone: string | null
+          suspension_reason: string | null
+          suspension_until: string | null
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          chat_disabled?: boolean | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id: string
+          is_suspended?: boolean | null
           location?: string | null
           phone?: string | null
+          suspension_reason?: string | null
+          suspension_until?: string | null
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          chat_disabled?: boolean | null
           created_at?: string
           email?: string | null
           full_name?: string | null
           id?: string
+          is_suspended?: boolean | null
           location?: string | null
           phone?: string | null
+          suspension_reason?: string | null
+          suspension_until?: string | null
           updated_at?: string
         }
         Relationships: []
+      }
+      reports: {
+        Row: {
+          created_at: string
+          evidence: string | null
+          id: string
+          reason: string
+          report_type: string
+          reported_booking_id: string | null
+          reported_user_id: string | null
+          reporter_id: string
+          resolution_notes: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          reason: string
+          report_type: string
+          reported_booking_id?: string | null
+          reported_user_id?: string | null
+          reporter_id: string
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          reason?: string
+          report_type?: string
+          reported_booking_id?: string | null
+          reported_user_id?: string | null
+          reporter_id?: string
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_reported_booking_id_fkey"
+            columns: ["reported_booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reviews: {
         Row: {
@@ -605,6 +783,36 @@ export type Database = {
         }
         Relationships: []
       }
+      user_warnings: {
+        Row: {
+          created_at: string
+          id: string
+          issued_by: string
+          reason: string
+          severity: string
+          suspension_until: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          issued_by: string
+          reason: string
+          severity?: string
+          suspension_until?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issued_by?: string
+          reason?: string
+          severity?: string
+          suspension_until?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -618,6 +826,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "tourist" | "buddy" | "admin"
