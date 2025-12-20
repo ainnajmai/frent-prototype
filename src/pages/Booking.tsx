@@ -18,6 +18,7 @@ import { useServiceById } from "@/hooks/useServiceById";
 import { useBookedSlots } from "@/hooks/useBookedSlots";
 import { useBuddyBlockedDates } from "@/hooks/useBuddyBlockedDates";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { BookingReviewsSection } from "@/components/BookingReviewsSection";
 
 const Booking = () => {
   const navigate = useNavigate();
@@ -305,6 +306,14 @@ const Booking = () => {
                 )}
               </CardContent>
             </Card>
+          )}
+
+          {/* Reviews Section */}
+          {service.buddyProfile && (
+            <BookingReviewsSection 
+              buddyId={service.buddy_id} 
+              buddyProfileId={service.buddyProfile.id} 
+            />
           )}
 
           {/* Date Selection */}
