@@ -12,7 +12,7 @@ export const LogoButton = () => {
       <img 
         src={frentLogoIcon} 
         alt="Home" 
-        className="w-6 h-6 object-contain dark:bg-[#F5F0E8] dark:rounded-full dark:p-0.5"
+        className="w-6 h-6 object-contain dark:bg-[#FDF8F0] dark:rounded-full dark:p-0.5"
       />
     </button>
   );
