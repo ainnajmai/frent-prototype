@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -121,7 +120,6 @@ const TouristProfile = () => {
           <span>{isEditing ? "Edit Profile" : "My Profile"}</span>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <ModeSwitcher />
             <Button
               variant="ghost"
               size="sm"

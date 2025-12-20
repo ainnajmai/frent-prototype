@@ -7,9 +7,10 @@ interface PageBannerProps {
   children: ReactNode;
   showBack?: boolean;
   showLogo?: boolean;
+  logoRedirectTo?: string;
 }
 
-export const PageBanner = ({ children, showBack = false, showLogo = true }: PageBannerProps) => {
+export const PageBanner = ({ children, showBack = false, showLogo = true, logoRedirectTo = "/" }: PageBannerProps) => {
   const navigate = useNavigate();
 
   return (
@@ -17,7 +18,7 @@ export const PageBanner = ({ children, showBack = false, showLogo = true }: Page
       <div className="flex items-center gap-4">
         {showLogo && (
           <button
-            onClick={() => navigate("/")}
+            onClick={() => navigate(logoRedirectTo)}
             className="flex items-center justify-center w-12 h-12 rounded-full bg-[#F5F0E8] hover:bg-[#EDE6DD] transition-colors flex-shrink-0"
           >
             <img 
