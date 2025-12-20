@@ -42,7 +42,6 @@ const Home = () => {
             <ThemeToggle />
             {isLoggedIn ? (
               <>
-                <ModeSwitcher />
                 <Button
                   variant="ghost"
                   size="sm"
@@ -52,6 +51,7 @@ const Home = () => {
                   <LogOut className="w-4 h-4 mr-2" />
                   Logout
                 </Button>
+                <ModeSwitcher />
               </>
             ) : (
               <button

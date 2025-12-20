@@ -621,7 +621,7 @@ const MyBooking = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <PageBanner>
+        <PageBanner logoRedirectTo="/">
           <div className="flex items-center justify-between w-full">
             <span>My Booking</span>
             <ThemeToggle />
@@ -637,7 +637,7 @@ const MyBooking = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageBanner>
+      <PageBanner logoRedirectTo="/">
         <div className="flex items-center justify-between w-full">
           <span>My Booking</span>
           <div className="flex items-center gap-3">

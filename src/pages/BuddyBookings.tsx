@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2 } from "lucide-react";
+import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
@@ -323,12 +323,15 @@ export default function BuddyBookings() {
           <span>My Bookings</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+              className="text-primary-foreground hover:bg-primary-foreground/20"
             >
+              <LogOut className="w-4 h-4 mr-2" />
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </PageBanner>

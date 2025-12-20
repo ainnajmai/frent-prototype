@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { 
   Camera, Edit, Save, X, Plus, Clock, DollarSign, 
   BadgeCheck, ShieldCheck, AlertCircle, CheckCircle2, 
-  XCircle, Clock3, Upload, FileText, Trash2, Star, MessageSquare, Reply
+  XCircle, Clock3, Upload, FileText, Trash2, Star, MessageSquare, Reply, LogOut
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -539,12 +539,15 @@ export default function BuddyProfile() {
           <span>My Profile</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+              className="text-primary-foreground hover:bg-primary-foreground/20"
             >
+              <LogOut className="w-4 h-4 mr-2" />
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </PageBanner>
