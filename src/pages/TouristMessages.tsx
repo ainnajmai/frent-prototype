@@ -283,13 +283,23 @@ const TouristMessages = () => {
                               }`}
                             >
                               <p className="text-sm">{msg.content}</p>
-                              <p
-                                className={`text-xs mt-1 ${
-                                  msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
-                                }`}
-                              >
-                                {formatMessageTime(msg.created_at)}
-                              </p>
+                              <div className={`flex items-center gap-1 mt-1 ${
+                                msg.sender_id === user?.id ? "justify-end" : ""
+                              }`}>
+                                <p
+                                  className={`text-xs ${
+                                    msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
+                                  }`}
+                                >
+                                  {formatMessageTime(msg.created_at)}
+                                </p>
+                                {/* Read receipt for sent messages */}
+                                {msg.sender_id === user?.id && (
+                                  <span className={`text-xs ${msg.is_read ? "text-sky-400" : "text-primary-foreground/50"}`}>
+                                    {msg.is_read ? "✓✓" : "✓"}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ))

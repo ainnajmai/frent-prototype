@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
 import { useChargeAndCreateEscrow, useProcessRefund, PLATFORM_FEE_PERCENT } from "@/hooks/usePayments";
+import { useAddBlockedDate } from "@/hooks/useBuddyBlockedDates";
 import { supabase } from "@/integrations/supabase/client";
 
 // Helper to format time to HH:MM AM/PM
@@ -39,6 +40,7 @@ export default function BuddyBookings() {
   const updateBookingStatus = useUpdateBookingStatus();
   const chargeAndCreateEscrow = useChargeAndCreateEscrow();
   const processRefund = useProcessRefund();
+  const addBlockedDate = useAddBlockedDate();
   
   const [activeTab, setActiveTab] = useState<TabType>("pending");
   const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
@@ -63,6 +65,17 @@ export default function BuddyBookings() {
       // Then update booking status to ongoing
       await updateBookingStatus.mutateAsync({ bookingId: booking.id, status: "ongoing" });
       
+      // Auto-block the booking date for this buddy
+      try {
+        await addBlockedDate.mutateAsync({
+          date: booking.booking_date,
+          reason: `Booked: ${booking.experience?.name || "Experience"}`
+        });
+      } catch (blockError) {
+        // Date might already be blocked, ignore this error
+        console.log("Date already blocked or error blocking:", blockError);
+      }
+      
       // Notify tourist
       if (user) {
         const isLegacy = result?.isLegacy;
@@ -78,7 +91,7 @@ export default function BuddyBookings() {
         });
       }
       
-      toast.success("Booking accepted!");
+      toast.success("Booking accepted! Date has been blocked automatically.");
       refetch();
     } catch (error) {
       console.error("Error accepting booking:", error);

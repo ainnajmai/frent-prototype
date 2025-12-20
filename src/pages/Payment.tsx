@@ -257,6 +257,47 @@ const Payment = () => {
             </Card>
           )}
 
+          {/* Payment Method Summary */}
+          <Card className="shadow-card">
+            <CardHeader>
+              <h4 className="text-lg font-heading font-semibold">Selected Payment</h4>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                {paymentMethod === "card" ? (
+                  <>
+                    <div className="p-2 rounded-lg bg-primary text-primary-foreground">
+                      <CreditCard className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">Credit/Debit Card</p>
+                      {cardNumber && (
+                        <p className="text-sm text-muted-foreground">
+                          **** **** **** {cardNumber.slice(-4) || "****"}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div 
+                      className="w-10 h-10 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: ewallets.find(w => w.id === selectedEwallet)?.color || "#888" }}
+                    >
+                      <Smartphone className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">E-Wallet</p>
+                      <p className="text-sm text-muted-foreground">
+                        {ewallets.find(w => w.id === selectedEwallet)?.name || "Select an e-wallet"}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Amount Summary */}
           <Card className="shadow-card border-primary/30 bg-card">
             <CardContent className="p-6">
