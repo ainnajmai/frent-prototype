@@ -302,7 +302,7 @@ export default function BuddyBookings() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
-        <PageBanner showLogo={false}>
+        <PageBanner logoRedirectTo="/buddy-dashboard">
           <div className="flex items-center justify-between w-full">
             <span>My Bookings</span>
             <ThemeToggle />
@@ -318,7 +318,7 @@ export default function BuddyBookings() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner showLogo={false}>
+      <PageBanner logoRedirectTo="/buddy-dashboard">
         <div className="flex items-center justify-between w-full">
           <span>My Bookings</span>
           <div className="flex items-center gap-2">

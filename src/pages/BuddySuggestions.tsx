@@ -110,7 +110,7 @@ export default function BuddySuggestions() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner showLogo={false}>
+      <PageBanner logoRedirectTo="/buddy-dashboard">
         <div className="flex items-center justify-between w-full">
           <span>AI Suggestions</span>
           <div className="flex items-center gap-2">
