@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Star, CalendarIcon, Loader2, LogIn, Info } from "lucide-react";
+import { Star, CalendarIcon, Loader2, LogIn, Info, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { format, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,12 @@ const Booking = () => {
   const { isLoggedIn, user } = useAuth();
 
   const { data: service, isLoading } = useServiceById(serviceId);
+
+  // Check if user is trying to book their own experience
+  const isOwnExperience = useMemo(() => {
+    if (!user || !service?.buddyProfile) return false;
+    return user.id === service.buddyProfile.user_id;
+  }, [user, service?.buddyProfile]);
 
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>();
@@ -114,6 +120,11 @@ const Booking = () => {
   const handleConfirmBooking = async () => {
     if (!isLoggedIn || !user) {
       setShowLoginDialog(true);
+      return;
+    }
+    // Prevent self-booking
+    if (isOwnExperience) {
+      toast.error("You cannot book your own experience");
       return;
     }
     if (!selectedDate) {
@@ -505,10 +516,25 @@ const Booking = () => {
             </CardContent>
           </Card>
 
+          {/* Self-booking warning */}
+          {isOwnExperience && (
+            <Card className="border-destructive/30 bg-destructive/5">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0" />
+                  <p className="text-sm text-destructive font-medium">
+                    You cannot book your own experience. This is your service listing.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Button 
             onClick={handleConfirmBooking}
             className="w-full h-14 text-lg"
             size="lg"
+            disabled={isOwnExperience}
           >
             Continue to Payment
           </Button>
