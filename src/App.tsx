@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
+import { AdminProvider } from "./contexts/AdminContext";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
 import Booking from "./pages/Booking";
@@ -24,39 +25,64 @@ import BuddySchedule from "./pages/BuddySchedule";
 import ViewBuddyProfile from "./pages/ViewBuddyProfile";
 import NotFound from "./pages/NotFound";
 
+// Admin pages
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminBuddyVerification from "./pages/admin/AdminBuddyVerification";
+import AdminBookings from "./pages/admin/AdminBookings";
+import AdminReports from "./pages/admin/AdminReports";
+import AdminChatReview from "./pages/admin/AdminChatReview";
+import AdminContent from "./pages/admin/AdminContent";
+import AdminActivityLogs from "./pages/admin/AdminActivityLogs";
+
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/booking" element={<Booking />} />
-            <Route path="/payment" element={<Payment />} />
-            <Route path="/trip-confirmation" element={<TripConfirmation />} />
-            <Route path="/messages" element={<Messages />} />
-            <Route path="/review" element={<Review />} />
-            <Route path="/tourist-profile" element={<TouristProfile />} />
-            <Route path="/tourist-messages" element={<TouristMessages />} />
-            <Route path="/my-booking" element={<MyBooking />} />
-            <Route path="/transaction-history" element={<TransactionHistory />} />
-            <Route path="/buddy-dashboard" element={<BuddyDashboard />} />
-            <Route path="/buddy-profile" element={<BuddyProfile />} />
-            <Route path="/buddy-bookings" element={<BuddyBookings />} />
-            <Route path="/buddy-schedule" element={<BuddySchedule />} />
-            <Route path="/buddy-messages" element={<BuddyMessages />} />
-            <Route path="/buddy-suggestions" element={<BuddySuggestions />} />
-            <Route path="/view-buddy/:buddyId" element={<ViewBuddyProfile />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <AdminProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/booking" element={<Booking />} />
+              <Route path="/payment" element={<Payment />} />
+              <Route path="/trip-confirmation" element={<TripConfirmation />} />
+              <Route path="/messages" element={<Messages />} />
+              <Route path="/review" element={<Review />} />
+              <Route path="/tourist-profile" element={<TouristProfile />} />
+              <Route path="/tourist-messages" element={<TouristMessages />} />
+              <Route path="/my-booking" element={<MyBooking />} />
+              <Route path="/transaction-history" element={<TransactionHistory />} />
+              <Route path="/buddy-dashboard" element={<BuddyDashboard />} />
+              <Route path="/buddy-profile" element={<BuddyProfile />} />
+              <Route path="/buddy-bookings" element={<BuddyBookings />} />
+              <Route path="/buddy-schedule" element={<BuddySchedule />} />
+              <Route path="/buddy-messages" element={<BuddyMessages />} />
+              <Route path="/buddy-suggestions" element={<BuddySuggestions />} />
+              <Route path="/view-buddy/:buddyId" element={<ViewBuddyProfile />} />
+              
+              {/* Admin Routes */}
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
+              <Route path="/admin/buddy-verification" element={<AdminBuddyVerification />} />
+              <Route path="/admin/bookings" element={<AdminBookings />} />
+              <Route path="/admin/reports" element={<AdminReports />} />
+              <Route path="/admin/chat-review" element={<AdminChatReview />} />
+              <Route path="/admin/content" element={<AdminContent />} />
+              <Route path="/admin/activity-logs" element={<AdminActivityLogs />} />
+              
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AdminProvider>
     </AuthProvider>
   </QueryClientProvider>
 );

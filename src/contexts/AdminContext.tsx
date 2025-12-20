@@ -1,0 +1,155 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { User, Session } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
+
+interface AdminContextType {
+  isAdmin: boolean;
+  isAdminLoading: boolean;
+  adminUser: User | null;
+  adminSession: Session | null;
+  adminLogin: (email: string, password: string) => Promise<{ error: Error | null }>;
+  adminLogout: () => Promise<void>;
+  logAdminActivity: (
+    actionType: string,
+    targetType: 'user' | 'booking' | 'report' | 'chat' | 'content' | 'buddy_verification',
+    targetId?: string,
+    details?: Record<string, unknown>
+  ) => Promise<void>;
+}
+
+const AdminContext = createContext<AdminContextType | undefined>(undefined);
+
+export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [adminSession, setAdminSession] = useState<Session | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminLoading, setIsAdminLoading] = useState(true);
+
+  useEffect(() => {
+    const checkAdminStatus = async (userId: string) => {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error checking admin status:', error);
+        return false;
+      }
+      return !!data;
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        setAdminSession(session);
+        setAdminUser(session?.user ?? null);
+
+        if (session?.user) {
+          const adminStatus = await checkAdminStatus(session.user.id);
+          setIsAdmin(adminStatus);
+        } else {
+          setIsAdmin(false);
+        }
+        setIsAdminLoading(false);
+      }
+    );
+
+    // Check initial session
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      setAdminSession(session);
+      setAdminUser(session?.user ?? null);
+
+      if (session?.user) {
+        const adminStatus = await checkAdminStatus(session.user.id);
+        setIsAdmin(adminStatus);
+      }
+      setIsAdminLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const adminLogin = async (email: string, password: string) => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+
+      if (data.user) {
+        // Check if user has admin role
+        const { data: roleData, error: roleError } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', data.user.id)
+          .eq('role', 'admin')
+          .maybeSingle();
+
+        if (roleError) throw roleError;
+
+        if (!roleData) {
+          await supabase.auth.signOut();
+          throw new Error('Access denied. Admin privileges required.');
+        }
+
+        setIsAdmin(true);
+      }
+
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
+  const adminLogout = async () => {
+    await supabase.auth.signOut();
+    setIsAdmin(false);
+    setAdminUser(null);
+    setAdminSession(null);
+  };
+
+  const logAdminActivity = async (
+    actionType: string,
+    targetType: 'user' | 'booking' | 'report' | 'chat' | 'content' | 'buddy_verification',
+    targetId?: string,
+    details?: Record<string, unknown>
+  ) => {
+    if (!adminUser) return;
+
+    await supabase.from('admin_activity_logs').insert([{
+      admin_id: adminUser.id,
+      action_type: actionType,
+      target_type: targetType,
+      target_id: targetId,
+      details: details || {},
+    }] as any);
+  };
+
+  return (
+    <AdminContext.Provider
+      value={{
+        isAdmin,
+        isAdminLoading,
+        adminUser,
+        adminSession,
+        adminLogin,
+        adminLogout,
+        logAdminActivity,
+      }}
+    >
+      {children}
+    </AdminContext.Provider>
+  );
+};
+
+export const useAdmin = () => {
+  const context = useContext(AdminContext);
+  if (context === undefined) {
+    throw new Error('useAdmin must be used within an AdminProvider');
+  }
+  return context;
+};
