@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -25,40 +25,38 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAdminLoading, setIsAdminLoading] = useState(true);
 
+  const checkAdminStatus = useCallback(async (userId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error checking admin status:', error);
+        return false;
+      }
+      return !!data;
+    } catch (err) {
+      console.error('Error in checkAdminStatus:', err);
+      return false;
+    }
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
 
-    const checkAdminStatus = async (userId: string): Promise<boolean> => {
-      try {
-        const { data, error } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', userId)
-          .eq('role', 'admin')
-          .maybeSingle();
-
-        if (error) {
-          console.error('Error checking admin status:', error);
-          return false;
-        }
-        return !!data;
-      } catch (err) {
-        console.error('Error in checkAdminStatus:', err);
-        return false;
-      }
-    };
-
-    // Check initial session first
     const initializeAuth = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         
         if (!isMounted) return;
         
-        setAdminSession(session);
-        setAdminUser(session?.user ?? null);
-
         if (session?.user) {
+          setAdminSession(session);
+          setAdminUser(session.user);
           const adminStatus = await checkAdminStatus(session.user.id);
           if (isMounted) {
             setIsAdmin(adminStatus);
@@ -79,18 +77,21 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       async (event, session) => {
         if (!isMounted) return;
         
-        setAdminSession(session);
-        setAdminUser(session?.user ?? null);
-
-        if (session?.user) {
+        // Only update on actual auth changes, not on initial load
+        if (event === 'SIGNED_OUT') {
+          setAdminSession(null);
+          setAdminUser(null);
+          setIsAdmin(false);
+          setIsAdminLoading(false);
+        } else if (event === 'SIGNED_IN' && session?.user) {
+          setAdminSession(session);
+          setAdminUser(session.user);
           const adminStatus = await checkAdminStatus(session.user.id);
           if (isMounted) {
             setIsAdmin(adminStatus);
+            setIsAdminLoading(false);
           }
-        } else {
-          setIsAdmin(false);
         }
-        setIsAdminLoading(false);
       }
     );
 
@@ -98,7 +99,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [checkAdminStatus]);
 
   const adminLogin = async (email: string, password: string) => {
     try {
@@ -113,25 +114,14 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       if (data.user) {
         // Check if user has admin role
-        const { data: roleData, error: roleError } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', data.user.id)
-          .eq('role', 'admin')
-          .maybeSingle();
+        const adminStatus = await checkAdminStatus(data.user.id);
 
-        if (roleError) {
-          console.error('Role check error:', roleError);
-          await supabase.auth.signOut();
-          throw new Error('Failed to verify admin status.');
-        }
-
-        if (!roleData) {
+        if (!adminStatus) {
           await supabase.auth.signOut();
           throw new Error('Access denied. Admin privileges required.');
         }
 
-        // Set state synchronously before returning
+        // Set state synchronously
         setAdminUser(data.user);
         setAdminSession(data.session);
         setIsAdmin(true);
