@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '@/contexts/AdminContext';
 import AdminSidebar from './AdminSidebar';
@@ -10,25 +10,6 @@ interface AdminLayoutProps {
 const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const { isAdmin, isAdminLoading } = useAdmin();
   const location = useLocation();
-  const [showContent, setShowContent] = useState(false);
-
-  useEffect(() => {
-    // Only show content once we've confirmed admin status
-    if (!isAdminLoading && isAdmin) {
-      setShowContent(true);
-    }
-  }, [isAdminLoading, isAdmin]);
-
-  // Show loading for max 3 seconds, then redirect if not admin
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (isAdminLoading) {
-        // Force check - if still loading after 3s, something's wrong
-        console.log('Admin check timeout - forcing redirect');
-      }
-    }, 3000);
-    return () => clearTimeout(timeout);
-  }, [isAdminLoading]);
 
   if (isAdminLoading) {
     return (
