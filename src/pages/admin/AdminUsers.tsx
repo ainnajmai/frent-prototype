@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDataTable from '@/components/admin/AdminDataTable';
 import StatusBadge from '@/components/admin/StatusBadge';
-import { useAdminUsers, useUpdateUserSuspension, useCreateUserWarning, useUpdateChatDisabled } from '@/hooks/useAdminData';
+import { useAdminUsers, useUpdateUserSuspension, useCreateUserWarning, useUpdateChatDisabled, useToggleAdminRole } from '@/hooks/useAdminData';
 import { useAdmin } from '@/contexts/AdminContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, Ban, MessageCircleOff, AlertTriangle, Eye } from 'lucide-react';
+import { MoreHorizontal, Ban, MessageCircleOff, AlertTriangle, Eye, ShieldCheck, ShieldOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -50,11 +50,12 @@ const AdminUsers: React.FC = () => {
   const updateSuspension = useUpdateUserSuspension();
   const createWarning = useCreateUserWarning();
   const updateChatDisabled = useUpdateChatDisabled();
+  const toggleAdminRole = useToggleAdminRole();
   const { adminUser, logAdminActivity } = useAdmin();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
-  const [actionType, setActionType] = useState<'suspend' | 'warning' | 'chat' | 'view' | null>(null);
+  const [actionType, setActionType] = useState<'suspend' | 'warning' | 'chat' | 'view' | 'admin' | null>(null);
   const [warningReason, setWarningReason] = useState('');
   const [warningSeverity, setWarningSeverity] = useState<'warning' | 'temporary_suspension' | 'permanent_ban'>('warning');
   const [suspensionUntil, setSuspensionUntil] = useState('');
@@ -160,6 +161,40 @@ const AdminUsers: React.FC = () => {
     }
   };
 
+  const handleToggleAdmin = async () => {
+    if (!selectedUser || !adminUser) return;
+
+    const isCurrentlyAdmin = selectedUser.roles.includes('admin');
+    
+    // Prevent removing own admin role
+    if (selectedUser.id === adminUser.id && isCurrentlyAdmin) {
+      toast.error("You cannot remove your own admin role");
+      setSelectedUser(null);
+      setActionType(null);
+      return;
+    }
+
+    try {
+      await toggleAdminRole.mutateAsync({
+        userId: selectedUser.id,
+        makeAdmin: !isCurrentlyAdmin,
+      });
+
+      await logAdminActivity(
+        isCurrentlyAdmin ? 'Remove Admin Role' : 'Grant Admin Role',
+        'user',
+        selectedUser.id,
+        { email: selectedUser.email }
+      );
+
+      toast.success(isCurrentlyAdmin ? 'Admin role removed' : 'Admin role granted');
+      setSelectedUser(null);
+      setActionType(null);
+    } catch (error) {
+      toast.error('Failed to update admin role');
+    }
+  };
+
   const columns = [
     {
       header: 'User',
@@ -233,6 +268,23 @@ const AdminUsers: React.FC = () => {
             >
               <Ban className="w-4 h-4 mr-2" />
               {row.is_suspended ? 'Unsuspend User' : 'Suspend User'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem 
+              onClick={() => { setSelectedUser(row); setActionType('admin'); }}
+              className={row.roles.includes('admin') ? 'text-destructive' : 'text-primary'}
+            >
+              {row.roles.includes('admin') ? (
+                <>
+                  <ShieldOff className="w-4 h-4 mr-2" />
+                  Remove Admin
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-4 h-4 mr-2" />
+                  Make Admin
+                </>
+              )}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -424,6 +476,34 @@ const AdminUsers: React.FC = () => {
                 disabled={updateChatDisabled.isPending}
               >
                 {selectedUser?.chat_disabled ? 'Enable' : 'Disable'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Toggle Admin Role Dialog */}
+        <Dialog open={actionType === 'admin' && !!selectedUser} onOpenChange={() => { setActionType(null); setSelectedUser(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {selectedUser?.roles.includes('admin') ? 'Remove Admin Role' : 'Grant Admin Role'}
+              </DialogTitle>
+              <DialogDescription>
+                {selectedUser?.roles.includes('admin') 
+                  ? `This will remove admin privileges from ${selectedUser?.full_name || selectedUser?.email}.`
+                  : `This will grant admin privileges to ${selectedUser?.full_name || selectedUser?.email}. They will have full access to the admin dashboard.`}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setActionType(null); setSelectedUser(null); }}>
+                Cancel
+              </Button>
+              <Button 
+                variant={selectedUser?.roles.includes('admin') ? 'destructive' : 'default'}
+                onClick={handleToggleAdmin}
+                disabled={toggleAdminRole.isPending}
+              >
+                {selectedUser?.roles.includes('admin') ? 'Remove Admin' : 'Make Admin'}
               </Button>
             </DialogFooter>
           </DialogContent>

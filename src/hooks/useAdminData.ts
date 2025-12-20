@@ -494,6 +494,39 @@ export const useUpdateExperienceApproval = () => {
   });
 };
 
+export const useToggleAdminRole = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      makeAdmin,
+    }: {
+      userId: string;
+      makeAdmin: boolean;
+    }) => {
+      if (makeAdmin) {
+        // Add admin role
+        const { error } = await supabase
+          .from('user_roles')
+          .insert({ user_id: userId, role: 'admin' });
+        if (error) throw error;
+      } else {
+        // Remove admin role
+        const { error } = await supabase
+          .from('user_roles')
+          .delete()
+          .eq('user_id', userId)
+          .eq('role', 'admin');
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+    },
+  });
+};
+
 export const useUpdateChatFlag = () => {
   const queryClient = useQueryClient();
 
