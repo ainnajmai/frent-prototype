@@ -18,7 +18,8 @@ import {
   XCircle,
   Loader2,
   Receipt,
-  Wallet
+  Wallet,
+  LogOut
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -242,17 +243,20 @@ const TransactionHistory = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <PageBanner showLogo={false}>
+      <PageBanner logoRedirectTo="/">
         <div className="flex items-center justify-between w-full">
           <span>Transaction History</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+              className="text-primary-foreground hover:bg-primary-foreground/20"
             >
+              <LogOut className="w-4 h-4 mr-2" />
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </PageBanner>

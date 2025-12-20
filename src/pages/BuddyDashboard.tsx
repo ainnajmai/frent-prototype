@@ -5,7 +5,8 @@ import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ModeSwitcher } from "@/components/ModeSwitcher";
-import { DollarSign, CheckCircle, Star, TrendingUp, User } from "lucide-react";
+import { DollarSign, CheckCircle, Star, TrendingUp, User, LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyStats, useRecentPayments, useWeeklyRevenue } from "@/hooks/useBuddyStats";
 import {
@@ -51,13 +52,16 @@ const BuddyDashboard = () => {
           <span>Local Buddy Dashboard</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <ModeSwitcher />
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+              className="text-primary-foreground hover:bg-primary-foreground/20"
             >
+              <LogOut className="w-4 h-4 mr-2" />
               Logout
-            </button>
+            </Button>
+            <ModeSwitcher />
           </div>
         </div>
       </PageBanner>

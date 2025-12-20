@@ -11,7 +11,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ChevronLeft, ChevronRight, Clock, Calendar as CalendarIcon, CheckCircle, XCircle, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Calendar as CalendarIcon, CheckCircle, XCircle, Plus, Trash2, LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddySchedule, ScheduledBooking } from "@/hooks/useBuddySchedule";
 import { useMyBlockedDates, useAddBlockedDate, useRemoveBlockedDate } from "@/hooks/useBuddyBlockedDates";
@@ -143,12 +143,15 @@ export default function BuddySchedule() {
           <span>My Schedule</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleLogout}
-              className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+              className="text-primary-foreground hover:bg-primary-foreground/20"
             >
+              <LogOut className="w-4 h-4 mr-2" />
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </PageBanner>
