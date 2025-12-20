@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
@@ -8,17 +9,19 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { 
   BadgeCheck, MapPin, Phone, Mail, Clock, DollarSign, 
-  Star, ArrowLeft, MessageSquare
+  Star, ArrowLeft, MessageSquare, Flag
 } from "lucide-react";
 import { useProfileById } from "@/hooks/useProfile";
 import { useBuddyServices } from "@/hooks/useBuddyServices";
 import { useBuddyReviews } from "@/hooks/useReviews";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import ReportUserDialog from "@/components/ReportUserDialog";
 
 export default function ViewBuddyProfile() {
   const { buddyId } = useParams<{ buddyId: string }>();
   const navigate = useNavigate();
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
 
   // Get buddy profile to find user_id
   const { data: buddyProfile } = useQuery({
@@ -67,7 +70,18 @@ export default function ViewBuddyProfile() {
             </Button>
             <span>Buddy Profile</span>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setReportDialogOpen(true)}
+              className="text-primary-foreground hover:bg-primary-foreground/10"
+            >
+              <Flag className="w-4 h-4 mr-1" />
+              Report
+            </Button>
+            <ThemeToggle />
+          </div>
         </div>
       </PageBanner>
       <TouristNavbar />
@@ -246,6 +260,15 @@ export default function ViewBuddyProfile() {
           </Card>
         </div>
       </div>
+
+      {/* Report Dialog */}
+      <ReportUserDialog
+        open={reportDialogOpen}
+        onOpenChange={setReportDialogOpen}
+        reportedUserId={buddyProfile?.user_id}
+        reportedUserName={profile?.full_name || undefined}
+        context="profile"
+      />
     </div>
   );
 }

@@ -9,10 +9,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Send, Calendar, MessageCircle, Lock, LogOut } from "lucide-react";
+import { Send, Calendar, MessageCircle, Lock, LogOut, Flag } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBookingChats, useBookingMessages, canSendChatMessage, BookingChatRoom } from "@/hooks/useBookingChats";
 import { format } from "date-fns";
+import ReportUserDialog from "@/components/ReportUserDialog";
 
 // Helper to format time to HH:MM AM/PM
 const formatTimeDisplay = (time: string) => {
@@ -38,6 +39,7 @@ export default function BuddyMessages() {
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const { messages, sendMessage, isSending } = useBookingMessages(selectedBookingId);
   const [newMessage, setNewMessage] = useState("");
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
 
   // Get selected chat room
   const selectedRoom = chatRooms.find(r => r.bookingId === selectedBookingId);
@@ -244,18 +246,29 @@ export default function BuddyMessages() {
                           <p className="text-xs text-muted-foreground">Tourist</p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium text-foreground">{selectedRoom.experienceName}</p>
-                        <div className="flex items-center gap-2 justify-end mt-0.5">
-                          <span className="text-xs text-muted-foreground">
-                            {formatBookingDate(selectedRoom.bookingDate)} • {formatTimeDisplay(selectedRoom.startTime)}
-                          </span>
-                          <Badge 
-                            variant="outline" 
-                            className={`text-xs py-0 capitalize ${getStatusColor(selectedRoom.status)}`}
-                          >
-                            {selectedRoom.status}
-                          </Badge>
+                      <div className="flex items-center gap-3">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setReportDialogOpen(true)}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Flag className="w-4 h-4 mr-1" />
+                          Report
+                        </Button>
+                        <div className="text-right">
+                          <p className="text-sm font-medium text-foreground">{selectedRoom.experienceName}</p>
+                          <div className="flex items-center gap-2 justify-end mt-0.5">
+                            <span className="text-xs text-muted-foreground">
+                              {formatBookingDate(selectedRoom.bookingDate)} • {formatTimeDisplay(selectedRoom.startTime)}
+                            </span>
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs py-0 capitalize ${getStatusColor(selectedRoom.status)}`}
+                            >
+                              {selectedRoom.status}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -352,6 +365,16 @@ export default function BuddyMessages() {
           </div>
         )}
       </div>
+
+      {/* Report Dialog */}
+      <ReportUserDialog
+        open={reportDialogOpen}
+        onOpenChange={setReportDialogOpen}
+        reportedUserId={selectedRoom?.otherUserId}
+        reportedUserName={selectedRoom?.otherUserName}
+        reportedBookingId={selectedBookingId || undefined}
+        context="chat"
+      />
     </div>
   );
 }

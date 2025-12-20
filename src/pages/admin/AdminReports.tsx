@@ -2,9 +2,10 @@ import React, { useState, useMemo } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDataTable from '@/components/admin/AdminDataTable';
 import StatusBadge from '@/components/admin/StatusBadge';
-import { useAdminReports, useUpdateReportStatus } from '@/hooks/useAdminData';
+import { useAdminReports, useUpdateReportStatus, useUpdateUserSuspension, useCreateUserWarning } from '@/hooks/useAdminData';
 import { useAdmin } from '@/contexts/AdminContext';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -17,12 +18,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { MoreHorizontal, Eye, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { MoreHorizontal, Eye, CheckCircle, XCircle, Clock, AlertTriangle, Ban, ShieldAlert, Image } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -34,6 +37,7 @@ interface ReportRow {
   status: string;
   resolution_notes: string | null;
   created_at: string;
+  reported_user_id: string | null;
   reporterProfile?: { full_name: string | null; email: string | null } | null;
   reportedUserProfile?: { full_name: string | null; email: string | null } | null;
 }
@@ -41,13 +45,18 @@ interface ReportRow {
 const AdminReports: React.FC = () => {
   const { data: reports, isLoading } = useAdminReports();
   const updateReportStatus = useUpdateReportStatus();
+  const updateUserSuspension = useUpdateUserSuspension();
+  const createUserWarning = useCreateUserWarning();
   const { adminUser, logAdminActivity } = useAdmin();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
   const [selectedReport, setSelectedReport] = useState<ReportRow | null>(null);
-  const [actionType, setActionType] = useState<'view' | 'resolve' | 'dismiss' | 'review' | null>(null);
+  const [actionType, setActionType] = useState<'view' | 'resolve' | 'dismiss' | 'review' | 'warn' | 'suspend' | 'ban' | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
+  const [warningReason, setWarningReason] = useState('');
+  const [suspensionDays, setSuspensionDays] = useState('7');
 
   const filteredReports = useMemo(() => {
     if (!reports) return [];
@@ -57,19 +66,26 @@ const AdminReports: React.FC = () => {
     if (statusFilter !== 'all') {
       filtered = filtered.filter(r => r.status === statusFilter);
     }
+
+    if (typeFilter !== 'all') {
+      filtered = filtered.filter(r => r.report_type === typeFilter);
+    }
     
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
         (report) =>
           report.reason.toLowerCase().includes(query) ||
+          report.report_type.toLowerCase().includes(query) ||
           report.reporterProfile?.full_name?.toLowerCase().includes(query) ||
-          report.reportedUserProfile?.full_name?.toLowerCase().includes(query)
+          report.reporterProfile?.email?.toLowerCase().includes(query) ||
+          report.reportedUserProfile?.full_name?.toLowerCase().includes(query) ||
+          report.reportedUserProfile?.email?.toLowerCase().includes(query)
       );
     }
     
     return filtered;
-  }, [reports, searchQuery, statusFilter]);
+  }, [reports, searchQuery, statusFilter, typeFilter]);
 
   const handleUpdateStatus = async (status: 'under_review' | 'resolved' | 'dismissed') => {
     if (!selectedReport || !adminUser) return;
@@ -89,20 +105,148 @@ const AdminReports: React.FC = () => {
         { status, notes: resolutionNotes }
       );
 
-      toast.success(`Report ${status}`);
-      setSelectedReport(null);
-      setActionType(null);
-      setResolutionNotes('');
+      toast.success(`Report ${status.replace('_', ' ')}`);
+      resetDialogs();
     } catch (error) {
       toast.error('Failed to update report');
     }
+  };
+
+  const handleWarnUser = async () => {
+    if (!selectedReport?.reported_user_id || !adminUser || !warningReason.trim()) return;
+
+    try {
+      await createUserWarning.mutateAsync({
+        userId: selectedReport.reported_user_id,
+        issuedBy: adminUser.id,
+        reason: warningReason.trim(),
+        severity: 'warning',
+      });
+
+      await updateReportStatus.mutateAsync({
+        reportId: selectedReport.id,
+        status: 'resolved',
+        resolutionNotes: `User warned: ${warningReason}`,
+        resolvedBy: adminUser.id,
+      });
+
+      await logAdminActivity('Warn User', 'user', selectedReport.reported_user_id, {
+        reportId: selectedReport.id,
+        reason: warningReason,
+      });
+
+      toast.success('User has been warned');
+      resetDialogs();
+    } catch (error) {
+      toast.error('Failed to warn user');
+    }
+  };
+
+  const handleSuspendUser = async () => {
+    if (!selectedReport?.reported_user_id || !adminUser || !warningReason.trim()) return;
+
+    const suspensionUntil = new Date();
+    suspensionUntil.setDate(suspensionUntil.getDate() + parseInt(suspensionDays));
+
+    try {
+      await updateUserSuspension.mutateAsync({
+        userId: selectedReport.reported_user_id,
+        isSuspended: true,
+        suspensionReason: warningReason.trim(),
+        suspensionUntil: suspensionUntil.toISOString(),
+      });
+
+      await createUserWarning.mutateAsync({
+        userId: selectedReport.reported_user_id,
+        issuedBy: adminUser.id,
+        reason: warningReason.trim(),
+        severity: 'temporary_suspension',
+        suspensionUntil: suspensionUntil.toISOString(),
+      });
+
+      await updateReportStatus.mutateAsync({
+        reportId: selectedReport.id,
+        status: 'resolved',
+        resolutionNotes: `User suspended for ${suspensionDays} days: ${warningReason}`,
+        resolvedBy: adminUser.id,
+      });
+
+      await logAdminActivity('Suspend User', 'user', selectedReport.reported_user_id, {
+        reportId: selectedReport.id,
+        reason: warningReason,
+        suspensionDays: parseInt(suspensionDays),
+      });
+
+      toast.success(`User has been suspended for ${suspensionDays} days`);
+      resetDialogs();
+    } catch (error) {
+      toast.error('Failed to suspend user');
+    }
+  };
+
+  const handleBanUser = async () => {
+    if (!selectedReport?.reported_user_id || !adminUser || !warningReason.trim()) return;
+
+    try {
+      await updateUserSuspension.mutateAsync({
+        userId: selectedReport.reported_user_id,
+        isSuspended: true,
+        suspensionReason: `PERMANENT BAN: ${warningReason.trim()}`,
+      });
+
+      await createUserWarning.mutateAsync({
+        userId: selectedReport.reported_user_id,
+        issuedBy: adminUser.id,
+        reason: `PERMANENT BAN: ${warningReason.trim()}`,
+        severity: 'permanent_ban',
+      });
+
+      await updateReportStatus.mutateAsync({
+        reportId: selectedReport.id,
+        status: 'resolved',
+        resolutionNotes: `User permanently banned: ${warningReason}`,
+        resolvedBy: adminUser.id,
+      });
+
+      await logAdminActivity('Ban User', 'user', selectedReport.reported_user_id, {
+        reportId: selectedReport.id,
+        reason: warningReason,
+        permanent: true,
+      });
+
+      toast.success('User has been permanently banned');
+      resetDialogs();
+    } catch (error) {
+      toast.error('Failed to ban user');
+    }
+  };
+
+  const resetDialogs = () => {
+    setSelectedReport(null);
+    setActionType(null);
+    setResolutionNotes('');
+    setWarningReason('');
+    setSuspensionDays('7');
+  };
+
+  const getReportTypeBadge = (type: string) => {
+    const colors: Record<string, string> = {
+      'harassment': 'bg-red-500/20 text-red-600 border-red-500/30',
+      'scam': 'bg-orange-500/20 text-orange-600 border-orange-500/30',
+      'inappropriate_behavior': 'bg-yellow-500/20 text-yellow-600 border-yellow-500/30',
+      'spam': 'bg-blue-500/20 text-blue-600 border-blue-500/30',
+      'other': 'bg-muted text-muted-foreground border-muted',
+    };
+    return colors[type] || colors['other'];
   };
 
   const columns = [
     {
       header: 'Type',
       accessor: (row: ReportRow) => (
-        <span className="capitalize font-medium">{row.report_type}</span>
+        <Badge variant="outline" className={`capitalize ${getReportTypeBadge(row.report_type)}`}>
+          {row.report_type.replace('_', ' ')}
+        </Badge>
       ),
     },
     {
@@ -134,6 +278,19 @@ const AdminReports: React.FC = () => {
       ),
     },
     {
+      header: 'Evidence',
+      accessor: (row: ReportRow) => (
+        row.evidence ? (
+          <Badge variant="outline" className="gap-1">
+            <Image className="w-3 h-3" />
+            {row.evidence.split(',').length} file(s)
+          </Badge>
+        ) : (
+          <span className="text-muted-foreground text-xs">None</span>
+        )
+      ),
+    },
+    {
       header: 'Status',
       accessor: (row: ReportRow) => <StatusBadge status={row.status} />,
     },
@@ -155,14 +312,44 @@ const AdminReports: React.FC = () => {
               <Eye className="w-4 h-4 mr-2" />
               View Details
             </DropdownMenuItem>
+            
             {row.status === 'pending' && (
               <DropdownMenuItem onClick={() => { setSelectedReport(row); setActionType('review'); }}>
                 <Clock className="w-4 h-4 mr-2" />
                 Mark Under Review
               </DropdownMenuItem>
             )}
+            
+            {row.status !== 'resolved' && row.status !== 'dismissed' && row.reported_user_id && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => { setSelectedReport(row); setActionType('warn'); }}
+                  className="text-yellow-600"
+                >
+                  <AlertTriangle className="w-4 h-4 mr-2" />
+                  Warn User
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => { setSelectedReport(row); setActionType('suspend'); }}
+                  className="text-orange-600"
+                >
+                  <ShieldAlert className="w-4 h-4 mr-2" />
+                  Suspend User
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => { setSelectedReport(row); setActionType('ban'); }}
+                  className="text-destructive"
+                >
+                  <Ban className="w-4 h-4 mr-2" />
+                  Ban User
+                </DropdownMenuItem>
+              </>
+            )}
+
             {row.status !== 'resolved' && row.status !== 'dismissed' && (
               <>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem 
                   onClick={() => { setSelectedReport(row); setActionType('resolve'); }}
                   className="text-green-600"
@@ -185,15 +372,32 @@ const AdminReports: React.FC = () => {
     },
   ];
 
+  const pendingCount = reports?.filter(r => r.status === 'pending').length || 0;
+  const underReviewCount = reports?.filter(r => r.status === 'under_review').length || 0;
+
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Reports & Complaints</h1>
-          <p className="text-muted-foreground">Review and handle user reports</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Reports & Complaints</h1>
+            <p className="text-muted-foreground">Review and handle user misconduct reports</p>
+          </div>
+          <div className="flex gap-2">
+            {pendingCount > 0 && (
+              <Badge variant="destructive" className="text-sm px-3 py-1">
+                {pendingCount} Pending
+              </Badge>
+            )}
+            {underReviewCount > 0 && (
+              <Badge variant="secondary" className="text-sm px-3 py-1">
+                {underReviewCount} Under Review
+              </Badge>
+            )}
+          </div>
         </div>
 
-        <div className="flex gap-4 items-center">
+        <div className="flex flex-wrap gap-4 items-center">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Filter by status" />
@@ -206,12 +410,26 @@ const AdminReports: React.FC = () => {
               <SelectItem value="dismissed">Dismissed</SelectItem>
             </SelectContent>
           </Select>
+
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Filter by type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="harassment">Harassment</SelectItem>
+              <SelectItem value="scam">Scam</SelectItem>
+              <SelectItem value="inappropriate_behavior">Inappropriate Behavior</SelectItem>
+              <SelectItem value="spam">Spam</SelectItem>
+              <SelectItem value="other">Other</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <AdminDataTable
           data={filteredReports as (ReportRow & { id: string })[]}
           columns={columns}
-          searchPlaceholder="Search reports..."
+          searchPlaceholder="Search reports by reason, user name, or email..."
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           isLoading={isLoading}
@@ -219,7 +437,7 @@ const AdminReports: React.FC = () => {
         />
 
         {/* View Report Dialog */}
-        <Dialog open={actionType === 'view' && !!selectedReport} onOpenChange={() => { setActionType(null); setSelectedReport(null); }}>
+        <Dialog open={actionType === 'view' && !!selectedReport} onOpenChange={() => resetDialogs()}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle>Report Details</DialogTitle>
@@ -229,11 +447,13 @@ const AdminReports: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <p className="text-muted-foreground">Report Type</p>
-                    <p className="capitalize font-medium">{selectedReport.report_type}</p>
+                    <Badge variant="outline" className={`capitalize mt-1 ${getReportTypeBadge(selectedReport.report_type)}`}>
+                      {selectedReport.report_type.replace('_', ' ')}
+                    </Badge>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Status</p>
-                    <StatusBadge status={selectedReport.status} />
+                    <div className="mt-1"><StatusBadge status={selectedReport.status} /></div>
                   </div>
                   <div className="col-span-2">
                     <p className="text-muted-foreground">Reporter</p>
@@ -246,38 +466,82 @@ const AdminReports: React.FC = () => {
                     </div>
                   )}
                   <div className="col-span-2">
-                    <p className="text-muted-foreground">Reason</p>
-                    <p className="whitespace-pre-wrap">{selectedReport.reason}</p>
+                    <p className="text-muted-foreground">Reason / Description</p>
+                    <p className="whitespace-pre-wrap mt-1 p-3 bg-muted rounded-lg">{selectedReport.reason}</p>
                   </div>
                   {selectedReport.evidence && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Evidence</p>
-                      <p className="whitespace-pre-wrap">{selectedReport.evidence}</p>
+                      <p className="text-muted-foreground mb-2">Evidence Screenshots</p>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedReport.evidence.split(',').map((url, index) => (
+                          <a
+                            key={index}
+                            href={url.trim()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block w-20 h-20 rounded-lg overflow-hidden border border-border hover:border-primary transition-colors"
+                          >
+                            <img 
+                              src={url.trim()} 
+                              alt={`Evidence ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </a>
+                        ))}
+                      </div>
                     </div>
                   )}
                   {selectedReport.resolution_notes && (
                     <div className="col-span-2">
                       <p className="text-muted-foreground">Resolution Notes</p>
-                      <p className="whitespace-pre-wrap">{selectedReport.resolution_notes}</p>
+                      <p className="whitespace-pre-wrap mt-1 p-3 bg-muted rounded-lg">{selectedReport.resolution_notes}</p>
                     </div>
                   )}
                 </div>
 
-                {selectedReport.status !== 'resolved' && selectedReport.status !== 'dismissed' && (
-                  <div className="flex gap-2 pt-4">
+                {selectedReport.status !== 'resolved' && selectedReport.status !== 'dismissed' && selectedReport.reported_user_id && (
+                  <div className="flex flex-wrap gap-2 pt-4 border-t">
                     <Button 
-                      className="flex-1" 
+                      size="sm"
+                      variant="outline"
+                      className="text-yellow-600 border-yellow-600/30 hover:bg-yellow-600/10"
+                      onClick={() => setActionType('warn')}
+                    >
+                      <AlertTriangle className="w-4 h-4 mr-1" />
+                      Warn
+                    </Button>
+                    <Button 
+                      size="sm"
+                      variant="outline"
+                      className="text-orange-600 border-orange-600/30 hover:bg-orange-600/10"
+                      onClick={() => setActionType('suspend')}
+                    >
+                      <ShieldAlert className="w-4 h-4 mr-1" />
+                      Suspend
+                    </Button>
+                    <Button 
+                      size="sm"
+                      variant="outline"
+                      className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                      onClick={() => setActionType('ban')}
+                    >
+                      <Ban className="w-4 h-4 mr-1" />
+                      Ban
+                    </Button>
+                    <div className="flex-1" />
+                    <Button 
+                      size="sm"
                       onClick={() => setActionType('resolve')}
                     >
-                      <CheckCircle className="w-4 h-4 mr-2" />
+                      <CheckCircle className="w-4 h-4 mr-1" />
                       Resolve
                     </Button>
                     <Button 
-                      variant="outline" 
-                      className="flex-1"
+                      size="sm"
+                      variant="outline"
                       onClick={() => setActionType('dismiss')}
                     >
-                      <XCircle className="w-4 h-4 mr-2" />
+                      <XCircle className="w-4 h-4 mr-1" />
                       Dismiss
                     </Button>
                   </div>
@@ -290,7 +554,7 @@ const AdminReports: React.FC = () => {
         {/* Resolve/Dismiss Dialog */}
         <Dialog 
           open={(actionType === 'resolve' || actionType === 'dismiss') && !!selectedReport} 
-          onOpenChange={() => { setActionType(null); setSelectedReport(null); setResolutionNotes(''); }}
+          onOpenChange={() => resetDialogs()}
         >
           <DialogContent>
             <DialogHeader>
@@ -313,7 +577,7 @@ const AdminReports: React.FC = () => {
               />
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => { setActionType(null); setSelectedReport(null); }}>
+              <Button variant="outline" onClick={() => resetDialogs()}>
                 Cancel
               </Button>
               <Button 
@@ -328,7 +592,7 @@ const AdminReports: React.FC = () => {
         </Dialog>
 
         {/* Under Review Dialog */}
-        <Dialog open={actionType === 'review' && !!selectedReport} onOpenChange={() => { setActionType(null); setSelectedReport(null); }}>
+        <Dialog open={actionType === 'review' && !!selectedReport} onOpenChange={() => resetDialogs()}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Mark Under Review</DialogTitle>
@@ -337,7 +601,7 @@ const AdminReports: React.FC = () => {
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="outline" onClick={() => { setActionType(null); setSelectedReport(null); }}>
+              <Button variant="outline" onClick={() => resetDialogs()}>
                 Cancel
               </Button>
               <Button 
@@ -345,6 +609,149 @@ const AdminReports: React.FC = () => {
                 disabled={updateReportStatus.isPending}
               >
                 Mark Under Review
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Warn User Dialog */}
+        <Dialog open={actionType === 'warn' && !!selectedReport} onOpenChange={() => resetDialogs()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-yellow-600">
+                <AlertTriangle className="w-5 h-5" />
+                Warn User
+              </DialogTitle>
+              <DialogDescription>
+                Send a warning to {selectedReport?.reportedUserProfile?.full_name || 'the user'}. 
+                This will be recorded in their account history.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="warning-reason">Warning Reason *</Label>
+                <Textarea
+                  id="warning-reason"
+                  value={warningReason}
+                  onChange={(e) => setWarningReason(e.target.value)}
+                  placeholder="Explain the reason for this warning..."
+                  className="min-h-[100px]"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => resetDialogs()}>
+                Cancel
+              </Button>
+              <Button 
+                variant="default"
+                className="bg-yellow-600 hover:bg-yellow-700"
+                onClick={handleWarnUser}
+                disabled={createUserWarning.isPending || !warningReason.trim()}
+              >
+                Send Warning
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Suspend User Dialog */}
+        <Dialog open={actionType === 'suspend' && !!selectedReport} onOpenChange={() => resetDialogs()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-orange-600">
+                <ShieldAlert className="w-5 h-5" />
+                Suspend User
+              </DialogTitle>
+              <DialogDescription>
+                Temporarily suspend {selectedReport?.reportedUserProfile?.full_name || 'the user'}'s account. 
+                They will not be able to use the platform during the suspension period.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="suspension-days">Suspension Duration</Label>
+                <Select value={suspensionDays} onValueChange={setSuspensionDays}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 day</SelectItem>
+                    <SelectItem value="3">3 days</SelectItem>
+                    <SelectItem value="7">7 days</SelectItem>
+                    <SelectItem value="14">14 days</SelectItem>
+                    <SelectItem value="30">30 days</SelectItem>
+                    <SelectItem value="90">90 days</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="suspension-reason">Suspension Reason *</Label>
+                <Textarea
+                  id="suspension-reason"
+                  value={warningReason}
+                  onChange={(e) => setWarningReason(e.target.value)}
+                  placeholder="Explain the reason for this suspension..."
+                  className="min-h-[100px]"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => resetDialogs()}>
+                Cancel
+              </Button>
+              <Button 
+                variant="default"
+                className="bg-orange-600 hover:bg-orange-700"
+                onClick={handleSuspendUser}
+                disabled={updateUserSuspension.isPending || !warningReason.trim()}
+              >
+                Suspend User
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Ban User Dialog */}
+        <Dialog open={actionType === 'ban' && !!selectedReport} onOpenChange={() => resetDialogs()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-destructive">
+                <Ban className="w-5 h-5" />
+                Permanently Ban User
+              </DialogTitle>
+              <DialogDescription>
+                This action will permanently ban {selectedReport?.reportedUserProfile?.full_name || 'the user'} from the platform. 
+                This action cannot be easily undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="p-4 bg-destructive/10 rounded-lg border border-destructive/20">
+                <p className="text-sm text-destructive font-medium">
+                  Warning: This is a permanent action. The user will lose access to their account and all associated data.
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="ban-reason">Ban Reason *</Label>
+                <Textarea
+                  id="ban-reason"
+                  value={warningReason}
+                  onChange={(e) => setWarningReason(e.target.value)}
+                  placeholder="Explain the reason for this permanent ban..."
+                  className="min-h-[100px]"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => resetDialogs()}>
+                Cancel
+              </Button>
+              <Button 
+                variant="destructive"
+                onClick={handleBanUser}
+                disabled={updateUserSuspension.isPending || !warningReason.trim()}
+              >
+                Permanently Ban User
               </Button>
             </DialogFooter>
           </DialogContent>
