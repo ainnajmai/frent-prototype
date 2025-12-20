@@ -13,15 +13,15 @@ const AdminLogin: React.FC = () => {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const { adminLogin, isAdmin } = useAdmin();
+  const { adminLogin, isAdmin, isAdminLoading } = useAdmin();
   const navigate = useNavigate();
 
   // Redirect if already logged in as admin
   React.useEffect(() => {
-    if (isAdmin) {
-      navigate('/admin');
+    if (!isAdminLoading && isAdmin) {
+      navigate('/admin', { replace: true });
     }
-  }, [isAdmin, navigate]);
+  }, [isAdmin, isAdminLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,12 +33,12 @@ const AdminLogin: React.FC = () => {
     if (error) {
       setError(error.message);
       toast.error(error.message);
+      setIsLoading(false);
     } else {
       toast.success('Welcome to Admin Panel');
-      navigate('/admin');
+      // Navigate after state is set
+      navigate('/admin', { replace: true });
     }
-
-    setIsLoading(false);
   };
 
   return (
