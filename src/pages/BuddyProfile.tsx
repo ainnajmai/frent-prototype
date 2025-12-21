@@ -48,7 +48,7 @@ interface VerificationEligibility {
 
 export default function BuddyProfile() {
   const navigate = useNavigate();
-  const { logout, user } = useAuth();
+  const { logout, user, loading: authLoading } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
@@ -524,10 +524,10 @@ export default function BuddyProfile() {
     }
   };
 
-  if (profileLoading) {
+  if (authLoading || profileLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading profile...</p>
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
