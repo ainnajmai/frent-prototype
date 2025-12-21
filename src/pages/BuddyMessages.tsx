@@ -45,7 +45,7 @@ export default function BuddyMessages() {
   const selectedRoom = chatRooms.find(r => r.bookingId === selectedBookingId);
 
   // Check if messaging is allowed for selected booking
-  const messagingAllowed = selectedRoom ? canSendChatMessage(selectedRoom.status) : false;
+  const messagingAllowed = selectedRoom ? canSendChatMessage(selectedRoom.status, selectedRoom.completedAt) : false;
 
   // Check URL param for direct booking chat
   useEffect(() => {

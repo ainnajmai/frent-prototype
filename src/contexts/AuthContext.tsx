@@ -55,18 +55,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setUserRoles([]);
           setBuddyOnboardingCompleted(false);
         }
+        
+        // Ensure loading is false after auth state changes
+        setLoading(false);
       }
     );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchUserRoles(session.user.id);
-      }
-      setLoading(false);
-    });
+    // THEN check for existing session with error handling
+    supabase.auth.getSession()
+      .then(({ data: { session }, error }) => {
+        if (error) {
+          console.error("Error getting session:", error);
+        }
+        setSession(session);
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          fetchUserRoles(session.user.id);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to get session:", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
 
     return () => subscription.unsubscribe();
   }, []);

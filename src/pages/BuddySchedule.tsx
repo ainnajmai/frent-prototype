@@ -320,94 +320,105 @@ export default function BuddySchedule() {
                     <p className="text-sm text-muted-foreground">
                       Click on a date to view bookings or block it
                     </p>
-                  ) : selectedDateBlocked ? (
-                    <div className="space-y-3">
-                      <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium text-destructive">Date Blocked</p>
-                            {selectedDateBlocked.reason && (
-                              <p className="text-sm text-muted-foreground mt-1">
-                                Reason: {selectedDateBlocked.reason}
-                              </p>
-                            )}
-                          </div>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Unblock this date?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This will allow tourists to book your services on this day again.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleUnblockDate(selectedDateBlocked.id)}>
-                                  Unblock
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </div>
-                    </div>
-                  ) : selectedDateBookings.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No bookings on this date
-                    </p>
                   ) : (
                     <div className="space-y-4">
-                      {selectedDateBookings.map((booking) => (
-                        <div
-                          key={booking.id}
-                          className={`p-4 rounded-lg border border-border bg-card space-y-3 ${
-                            booking.status === "completed" ? "opacity-60" : ""
-                          }`}
-                        >
-                          {/* Status Badge */}
-                          {getStatusBadge(booking.status)}
-
-                          {/* Experience */}
-                          <h4 className={`font-semibold text-foreground ${
-                            booking.status === "completed" ? "line-through" : ""
-                          }`}>
-                            {booking.experience}
-                          </h4>
-
-                          {/* Tourist Info */}
-                          <div className="flex items-center gap-2">
-                            <Avatar className="w-8 h-8">
-                              <AvatarImage src={booking.touristAvatar || undefined} />
-                              <AvatarFallback>
-                                {booking.touristName.charAt(0)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="text-sm text-foreground">
-                              {booking.touristName}
-                            </span>
-                          </div>
-
-                          {/* Time */}
-                          <div className="space-y-1 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                              <Clock className="w-4 h-4" />
-                              <span>{booking.startTime} – {booking.endTime}</span>
+                      {/* Show blocked status if date is blocked */}
+                      {selectedDateBlocked && (
+                        <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="font-medium text-destructive">Date Blocked</p>
+                              {selectedDateBlocked.reason && (
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  Reason: {selectedDateBlocked.reason}
+                                </p>
+                              )}
                             </div>
-                          </div>
-
-                          {/* Price */}
-                          <div className="pt-2 border-t border-border">
-                            <span className="font-bold text-nature">
-                              RM {booking.totalPrice}
-                            </span>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Unblock this date?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This will allow tourists to book your services on this day again.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleUnblockDate(selectedDateBlocked.id)}>
+                                    Unblock
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           </div>
                         </div>
-                      ))}
+                      )}
+
+                      {/* Show bookings if any exist */}
+                      {selectedDateBookings.length > 0 ? (
+                        <>
+                          {selectedDateBlocked && selectedDateBookings.length > 0 && (
+                            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                              Bookings on this date
+                            </p>
+                          )}
+                          {selectedDateBookings.map((booking) => (
+                            <div
+                              key={booking.id}
+                              className={`p-4 rounded-lg border border-border bg-card space-y-3 ${
+                                booking.status === "completed" ? "opacity-60" : ""
+                              }`}
+                            >
+                              {/* Status Badge */}
+                              {getStatusBadge(booking.status)}
+
+                              {/* Experience */}
+                              <h4 className={`font-semibold text-foreground ${
+                                booking.status === "completed" ? "line-through" : ""
+                              }`}>
+                                {booking.experience}
+                              </h4>
+
+                              {/* Tourist Info */}
+                              <div className="flex items-center gap-2">
+                                <Avatar className="w-8 h-8">
+                                  <AvatarImage src={booking.touristAvatar || undefined} />
+                                  <AvatarFallback>
+                                    {booking.touristName.charAt(0)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="text-sm text-foreground">
+                                  {booking.touristName}
+                                </span>
+                              </div>
+
+                              {/* Time */}
+                              <div className="space-y-1 text-sm text-muted-foreground">
+                                <div className="flex items-center gap-2">
+                                  <Clock className="w-4 h-4" />
+                                  <span>{booking.startTime} – {booking.endTime}</span>
+                                </div>
+                              </div>
+
+                              {/* Price */}
+                              <div className="pt-2 border-t border-border">
+                                <span className="font-bold text-nature">
+                                  RM {booking.totalPrice}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </>
+                      ) : !selectedDateBlocked ? (
+                        <p className="text-sm text-muted-foreground">
+                          No bookings on this date
+                        </p>
+                      ) : null}
                     </div>
                   )}
                 </CardContent>
