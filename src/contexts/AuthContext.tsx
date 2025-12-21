@@ -41,13 +41,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let isMounted = true;
+    let hasSetLoading = false;
     
-    // Failsafe timeout - always clear loading after 3 seconds max
+    const setLoadingOnce = (value: boolean) => {
+      if (isMounted && !hasSetLoading && !value) {
+        hasSetLoading = true;
+        setLoading(false);
+      } else if (isMounted && value && !hasSetLoading) {
+        setLoading(true);
+      }
+    };
+    
+    // Failsafe timeout - always clear loading after 2 seconds max
     const loadingTimeout = setTimeout(() => {
-      if (isMounted) {
+      if (isMounted && !hasSetLoading) {
+        console.log("Auth loading timeout reached, forcing loading to false");
+        hasSetLoading = true;
         setLoading(false);
       }
-    }, 3000);
+    }, 2000);
     
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -56,7 +68,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         
         setSession(session);
         setUser(session?.user ?? null);
-        setLoading(false);
+        setLoadingOnce(false);
         
         // Defer role fetching with setTimeout to avoid deadlock
         if (session?.user) {
@@ -84,12 +96,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (session?.user) {
           fetchUserRoles(session.user.id);
         }
-        setLoading(false);
+        setLoadingOnce(false);
       })
       .catch((err) => {
         if (!isMounted) return;
         console.error("Failed to get session:", err);
-        setLoading(false);
+        setLoadingOnce(false);
       });
 
     return () => {

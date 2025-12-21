@@ -26,25 +26,35 @@ const chartConfig = {
 
 const BuddyDashboard = () => {
   const navigate = useNavigate();
-  const { logout, activeMode, isLoggedIn } = useAuth();
+  const { logout, activeMode, isLoggedIn, loading } = useAuth();
   const [weekOffset, setWeekOffset] = useState(0);
   const { data: stats, isLoading: statsLoading } = useBuddyStats();
   const { data: recentPayments, isLoading: paymentsLoading } = useRecentPayments();
   const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue(weekOffset);
 
-  // Redirect to home if not in buddy mode
+  // Redirect to home if not in buddy mode (only after loading is complete)
   useEffect(() => {
+    if (loading) return;
     if (!isLoggedIn) {
       navigate("/login");
     } else if (activeMode !== "buddy") {
       navigate("/");
     }
-  }, [activeMode, isLoggedIn, navigate]);
+  }, [activeMode, isLoggedIn, loading, navigate]);
 
   const handleLogout = () => {
     logout();
     navigate("/");
   };
+
+  // Show loading while auth is initializing
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
