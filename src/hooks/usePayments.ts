@@ -245,9 +245,11 @@ export const useProcessRefund = () => {
     mutationFn: async ({
       bookingId,
       refundType,
+      buddyUserId,
     }: {
       bookingId: string;
       refundType: "full" | "partial" | "none";
+      buddyUserId?: string;
     }) => {
       // Get payment intent
       const { data: paymentIntent, error: piError } = await supabase
@@ -265,10 +267,11 @@ export const useProcessRefund = () => {
           .from("payment_intents")
           .update({ status: "refunded" })
           .eq("booking_id", bookingId);
-        return { refundAmount: 0 };
+        return { refundAmount: 0, cancellationFee: 0 };
       }
 
       let refundAmount = 0;
+      let cancellationFee = 0;
       let newStatus: "refunded" | "partially_refunded" = "refunded";
 
       if (refundType === "full") {
@@ -276,6 +279,7 @@ export const useProcessRefund = () => {
         newStatus = "refunded";
       } else if (refundType === "partial") {
         refundAmount = paymentIntent.amount * POST_ACCEPTANCE_REFUND_PERCENT;
+        cancellationFee = paymentIntent.amount - refundAmount; // 30% goes to buddy
         newStatus = "partially_refunded";
       }
 
@@ -291,7 +295,7 @@ export const useProcessRefund = () => {
         .update({ status: newStatus })
         .eq("booking_id", bookingId);
 
-      // Record refund transaction
+      // Record refund transaction for tourist
       if (refundAmount > 0) {
         await supabase.from("transaction_history").insert({
           booking_id: bookingId,
@@ -304,11 +308,25 @@ export const useProcessRefund = () => {
         });
       }
 
-      return { refundAmount, refundType };
+      // Record cancellation fee for buddy (when partial refund, buddy keeps 30%)
+      if (cancellationFee > 0 && buddyUserId) {
+        await supabase.from("transaction_history").insert({
+          booking_id: bookingId,
+          user_id: buddyUserId,
+          transaction_type: "cancellation_fee",
+          amount: cancellationFee,
+          description: `Cancellation fee received (${(1 - POST_ACCEPTANCE_REFUND_PERCENT) * 100}% of booking)`,
+        });
+      }
+
+      return { refundAmount, cancellationFee, refundType };
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["payment-intent", variables.bookingId] });
       queryClient.invalidateQueries({ queryKey: ["escrow", variables.bookingId] });
+      queryClient.invalidateQueries({ queryKey: ["buddy-transaction-history"] });
+      queryClient.invalidateQueries({ queryKey: ["buddy-net-income"] });
+      queryClient.invalidateQueries({ queryKey: ["recent-payments"] });
     },
   });
 };

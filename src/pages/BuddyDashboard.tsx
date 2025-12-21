@@ -210,6 +210,13 @@ const BuddyDashboard = () => {
                     </div>
                     <div className="p-3 rounded-lg bg-background/80">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <ArrowUpRight className="w-4 h-4 text-adventure" />
+                        Cancellation Fees
+                      </div>
+                      <p className="text-xl font-bold text-foreground">RM {netIncome?.cancellationFees || 0}</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-background/80">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                         <MinusCircle className="w-4 h-4 text-amber-500" />
                         Platform Fees
                       </div>
@@ -222,7 +229,7 @@ const BuddyDashboard = () => {
                       </div>
                       <p className="text-xl font-bold text-foreground">RM {netIncome?.refunds || 0}</p>
                     </div>
-                    <div className="p-3 rounded-lg bg-background/80">
+                    <div className="p-3 rounded-lg bg-background/80 col-span-2">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                         <ArrowDownRight className="w-4 h-4 text-destructive" />
                         Penalties
@@ -295,7 +302,7 @@ const BuddyDashboard = () => {
               ) : (
                 <div className="space-y-3">
                   {transactions.map((transaction) => {
-                    const isPositive = transaction.type === "payout" || transaction.type === "charge";
+                    const isPositive = transaction.type === "payout" || transaction.type === "charge" || transaction.type === "cancellation_fee";
                     const typeLabels: Record<string, string> = {
                       charge: "Payment Received",
                       payout: "Payout",
@@ -303,6 +310,7 @@ const BuddyDashboard = () => {
                       partial_refund: "Partial Refund",
                       platform_fee: "Platform Fee",
                       penalty: "Penalty",
+                      cancellation_fee: "Cancellation Fee",
                     };
                     
                     return (

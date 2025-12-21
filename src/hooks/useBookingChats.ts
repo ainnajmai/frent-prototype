@@ -39,7 +39,7 @@ const STATUS_PRIORITY: Record<string, number> = {
 
 // Check if chat is enabled for a booking (show in list)
 export const isChatEnabled = (status: string): boolean => {
-  return status === 'ongoing' || status === 'completed';
+  return status === 'ongoing' || status === 'completed' || status === 'cancelled';
 };
 
 // Check if chat is fully active (can send messages)
@@ -106,7 +106,7 @@ export const useBookingChats = () => {
           experiences (name)
         `)
         .eq('buddy_id', buddyProfile.id)
-        .in('status', ['ongoing', 'completed']);
+        .in('status', ['ongoing', 'completed', 'cancelled']);
     } else {
       // In Tourist mode - fetch bookings where user is the tourist
       bookingsQuery = supabase
@@ -125,7 +125,7 @@ export const useBookingChats = () => {
           )
         `)
         .eq('tourist_id', user.id)
-        .in('status', ['ongoing', 'completed']);
+        .in('status', ['ongoing', 'completed', 'cancelled']);
     }
 
     const { data: bookings, error: bookingsError } = await bookingsQuery;

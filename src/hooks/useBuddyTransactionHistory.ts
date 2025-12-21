@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export interface BuddyTransaction {
   id: string;
-  type: "charge" | "refund" | "partial_refund" | "payout" | "platform_fee" | "penalty";
+  type: "charge" | "refund" | "partial_refund" | "payout" | "platform_fee" | "penalty" | "cancellation_fee";
   amount: number;
   description: string | null;
   createdAt: string;
@@ -18,6 +18,7 @@ export interface BuddyNetIncome {
   platformFees: number;
   refunds: number;
   penalties: number;
+  cancellationFees: number;
   netIncome: number;
 }
 
@@ -106,6 +107,7 @@ export function useBuddyNetIncome() {
           platformFees: 0,
           refunds: 0,
           penalties: 0,
+          cancellationFees: 0,
           netIncome: 0,
         } as BuddyNetIncome;
       }
@@ -114,6 +116,7 @@ export function useBuddyNetIncome() {
       let platformFees = 0;
       let refunds = 0;
       let penalties = 0;
+      let cancellationFees = 0;
 
       transactions.forEach((t) => {
         const amount = Number(t.amount);
@@ -132,16 +135,20 @@ export function useBuddyNetIncome() {
           case "penalty":
             penalties += amount;
             break;
+          case "cancellation_fee":
+            cancellationFees += amount;
+            break;
         }
       });
 
-      const netIncome = grossEarnings - platformFees - refunds - penalties;
+      const netIncome = grossEarnings + cancellationFees - platformFees - refunds - penalties;
 
       return {
         grossEarnings,
         platformFees,
         refunds,
         penalties,
+        cancellationFees,
         netIncome,
       } as BuddyNetIncome;
     },

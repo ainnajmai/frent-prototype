@@ -121,6 +121,8 @@ const TransactionHistory = () => {
         return <Wallet className="w-4 h-4" />;
       case "platform_fee":
         return <Receipt className="w-4 h-4" />;
+      case "cancellation_fee":
+        return <XCircle className="w-4 h-4" />;
       default:
         return <CreditCard className="w-4 h-4" />;
     }
@@ -135,6 +137,8 @@ const TransactionHistory = () => {
         return "text-nature bg-nature/10";
       case "payout":
         return "text-adventure bg-adventure/10";
+      case "cancellation_fee":
+        return "text-amber-600 bg-amber-500/10";
       default:
         return "text-muted-foreground bg-muted";
     }

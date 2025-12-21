@@ -846,6 +846,7 @@ export type Database = {
         | "payout"
         | "platform_fee"
         | "penalty"
+        | "cancellation_fee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -991,6 +992,7 @@ export const Constants = {
         "payout",
         "platform_fee",
         "penalty",
+        "cancellation_fee",
       ],
     },
   },
