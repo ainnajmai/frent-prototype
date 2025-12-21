@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2, LogOut, Flag } from "lucide-react";
+import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2, LogOut, Flag, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
@@ -227,7 +227,7 @@ export default function BuddyBookings() {
                 )}
               </div>
 
-              <div className="flex items-center gap-4 text-sm mb-3">
+              <div className="flex flex-wrap items-center gap-4 text-sm mb-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <Calendar className="w-4 h-4" />
                   <span>{format(new Date(booking.booking_date), "MMM d, yyyy")}</span>
@@ -236,16 +236,22 @@ export default function BuddyBookings() {
                   <Clock className="w-4 h-4" />
                   <span>{formatTimeDisplay(booking.start_time)} - {formatTimeDisplay(booking.end_time)}</span>
                 </div>
+                {booking.pax_count && booking.pax_count > 1 && (
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Users className="w-4 h-4" />
+                    <span>{booking.pax_count} pax</span>
+                  </div>
+                )}
               </div>
 
               {booking.selected_addons && booking.selected_addons.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-3">
                   {booking.selected_addons.map((addonId: string, idx: number) => {
-                    // Try to find addon name from experience addons if available
                     const addonName = booking.addon_names?.[addonId] || "Add-on";
+                    const addonQty = booking.addon_quantities?.[addonId] || 1;
                     return (
                       <Badge key={idx} variant="outline" className="text-xs">
-                        {addonName}
+                        {addonName}{addonQty > 1 ? ` x${addonQty}` : ""}
                       </Badge>
                     );
                   })}
