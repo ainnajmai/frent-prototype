@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus, CheckCircle, Shield, Loader2 } from "lucide-react";
+import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus, CheckCircle, Shield, Loader2, Flag, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,7 @@ import { useTouristBookings, useUpdateBookingStatus, useUpdateBooking } from "@/
 import { useCreateReview, useUpdateReview } from "@/hooks/useReviews";
 import { useProcessRefund, useReleaseEscrow, POST_ACCEPTANCE_REFUND_PERCENT } from "@/hooks/usePayments";
 import { supabase } from "@/integrations/supabase/client";
+import { ReportUserDialog } from "@/components/ReportUserDialog";
 
 // Helper to format time to HH:MM (remove seconds)
 const formatTimeDisplay = (time: string) => {
@@ -90,6 +91,8 @@ const MyBooking = () => {
   const [processingBookingId, setProcessingBookingId] = useState<string | null>(null);
   const [markCompleteDialogOpen, setMarkCompleteDialogOpen] = useState(false);
   const [bookingToComplete, setBookingToComplete] = useState<any | null>(null);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [bookingToReport, setBookingToReport] = useState<any | null>(null);
 
   const pending = bookings.filter((b: any) => b.status === "pending");
   const ongoing = bookings.filter((b: any) => b.status === "ongoing");
@@ -334,6 +337,11 @@ const MyBooking = () => {
     }
   };
 
+  const openReportDialog = (booking: any) => {
+    setBookingToReport(booking);
+    setReportDialogOpen(true);
+  };
+
   const openRatingDialog = (booking: any, isEdit: boolean = false) => {
     setBookingToRate(booking);
     setIsEditingReview(isEdit);
@@ -513,24 +521,32 @@ const MyBooking = () => {
                   </div>
 
                   {showActions && (
-                    <div className="flex flex-wrap gap-3 mt-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditDialog(booking)}
-                      >
-                        <Edit className="w-4 h-4 mr-2" />
-                        Edit Booking
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                        onClick={() => openCancelPendingDialog(booking)}
-                      >
-                        <X className="w-4 h-4 mr-2" />
-                        Cancel
-                      </Button>
+                    <div className="space-y-3 mt-4">
+                      {/* Chat availability info for pending bookings */}
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 p-2 rounded-lg">
+                        <Info className="w-4 h-4 text-muted-foreground" />
+                        <span>Chat becomes available once the guide accepts your booking</span>
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-3">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditDialog(booking)}
+                        >
+                          <Edit className="w-4 h-4 mr-2" />
+                          Edit Booking
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                          onClick={() => openCancelPendingDialog(booking)}
+                        >
+                          <X className="w-4 h-4 mr-2" />
+                          Cancel
+                        </Button>
+                      </div>
                     </div>
                   )}
 
@@ -583,7 +599,7 @@ const MyBooking = () => {
                   )}
 
                   {showRating && (
-                    <div className="flex gap-3 mt-4">
+                    <div className="flex flex-wrap gap-3 mt-4">
                       {hasReview ? (
                         <Button
                           size="sm"
@@ -603,6 +619,15 @@ const MyBooking = () => {
                           Rate Trip
                         </Button>
                       )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => openReportDialog(booking)}
+                      >
+                        <Flag className="w-4 h-4 mr-2" />
+                        Report
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -1046,6 +1071,15 @@ const MyBooking = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Report User Dialog */}
+      <ReportUserDialog
+        open={reportDialogOpen}
+        onOpenChange={setReportDialogOpen}
+        reportedUserId={bookingToReport?.buddy_profile?.user_id}
+        reportedBookingId={bookingToReport?.id}
+        reportedUserName={bookingToReport?.buddy_profile?.profile?.full_name}
+      />
     </div>
   );
 };

@@ -9,13 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2, LogOut } from "lucide-react";
+import { Calendar, Clock, Check, X, MessageCircle, Star, CalendarDays, Shield, Loader2, LogOut, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyBookings, useUpdateBookingStatus } from "@/hooks/useBookings";
 import { useChargeAndCreateEscrow, useProcessRefund, PLATFORM_FEE_PERCENT } from "@/hooks/usePayments";
 import { useAddBlockedDate } from "@/hooks/useBuddyBlockedDates";
 import { supabase } from "@/integrations/supabase/client";
+import { ReportUserDialog } from "@/components/ReportUserDialog";
 
 // Helper to format time to HH:MM AM/PM
 const formatTimeDisplay = (time: string) => {
@@ -46,6 +47,8 @@ export default function BuddyBookings() {
   const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
   const [bookingToDecline, setBookingToDecline] = useState<any>(null);
   const [processingBookingId, setProcessingBookingId] = useState<string | null>(null);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [bookingToReport, setBookingToReport] = useState<any>(null);
 
   const pending = bookings.filter((b: any) => b.status === "pending");
   const ongoing = bookings.filter((b: any) => b.status === "ongoing");
@@ -76,12 +79,14 @@ export default function BuddyBookings() {
         console.log("Date already blocked or error blocking:", blockError);
       }
       
-      // Notify tourist
+      // Notify tourist that trip is confirmed and chat is now available
       if (user) {
         const isLegacy = result?.isLegacy;
+        const experienceName = booking.experience?.name || "the experience";
+        const bookingDate = format(new Date(booking.booking_date), "MMM d, yyyy");
         const messageContent = isLegacy
-          ? `Great news! I've accepted your booking for "${booking.experience?.name || "the experience"}" on ${format(new Date(booking.booking_date), "MMM d, yyyy")}. Looking forward to meeting you!`
-          : `Great news! I've accepted your booking for "${booking.experience?.name || "the experience"}" on ${format(new Date(booking.booking_date), "MMM d, yyyy")}. Your payment has been processed and held securely in escrow. Looking forward to meeting you!`;
+          ? `🎉 Great news! I've accepted your booking for "${experienceName}" on ${bookingDate}. Chat is now available - feel free to message me with any questions! Looking forward to meeting you!`
+          : `🎉 Great news! I've accepted your booking for "${experienceName}" on ${bookingDate}. Your payment has been processed and held securely in escrow. Chat is now available - feel free to message me with any questions! Looking forward to meeting you!`;
         
         await supabase.from("messages").insert({
           sender_id: user.id,
@@ -146,6 +151,11 @@ export default function BuddyBookings() {
 
   const handleMessage = (touristId: string) => {
     navigate(`/buddy-messages?userId=${touristId}`);
+  };
+
+  const openReportDialog = (booking: any) => {
+    setBookingToReport(booking);
+    setReportDialogOpen(true);
   };
 
   const filteredBookings = activeTab === "pending" ? pending : activeTab === "ongoing" ? ongoing : completed;
@@ -290,6 +300,15 @@ export default function BuddyBookings() {
                     <MessageCircle className="w-4 h-4 mr-1" />
                     Message
                   </Button>
+                  <Button 
+                    onClick={() => openReportDialog(booking)} 
+                    variant="outline" 
+                    size="sm"
+                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                  >
+                    <Flag className="w-4 h-4 mr-1" />
+                    Report
+                  </Button>
                 </div>
               )}
             </div>
@@ -402,6 +421,15 @@ export default function BuddyBookings() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Report User Dialog */}
+      <ReportUserDialog
+        open={reportDialogOpen}
+        onOpenChange={setReportDialogOpen}
+        reportedUserId={bookingToReport?.tourist_id}
+        reportedBookingId={bookingToReport?.id}
+        reportedUserName={bookingToReport?.tourist_profile?.full_name}
+      />
     </div>
   );
 }
