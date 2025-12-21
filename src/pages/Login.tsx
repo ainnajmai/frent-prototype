@@ -168,8 +168,8 @@ const Login = () => {
 
               <Button 
                 type="submit" 
-                variant="accent" 
-                className="w-full h-12 text-base font-medium"
+                variant="ghost" 
+                className="w-full h-12 text-base font-medium bg-primary text-primary-foreground hover:bg-primary/90"
                 disabled={isResettingPassword}
               >
                 {isResettingPassword ? (
@@ -294,8 +294,8 @@ const Login = () => {
 
             <Button 
               type="submit" 
-              variant="accent" 
-              className="w-full h-12 text-base font-medium"
+              variant="ghost" 
+              className="w-full h-12 text-base font-medium bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={isLoading}
             >
               {isLoading ? (
