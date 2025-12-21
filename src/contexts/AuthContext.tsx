@@ -108,6 +108,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         email,
         password,
       });
+      
+      if (!error) {
+        // Always reset to tourist mode on fresh login
+        setActiveMode("tourist");
+        localStorage.setItem("activeMode", "tourist");
+      }
+      
       return { error: error as Error | null };
     } catch (err) {
       return { error: err as Error };
