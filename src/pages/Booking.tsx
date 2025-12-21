@@ -48,6 +48,8 @@ const Booking = () => {
   const [startTime, setStartTime] = useState("9:00 AM");
   const [endTime, setEndTime] = useState("1:00 PM");
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [paxCount, setPaxCount] = useState(1);
+  const [addonQuantities, setAddonQuantities] = useState<Record<string, number>>({});
 
   // Fetch booked slots for the selected date
   const { data: bookedSlots } = useBookedSlots(service?.buddy_id, selectedDate);
@@ -90,23 +92,39 @@ const Booking = () => {
   // Dialog will only show when trying to continue to payment
 
   const toggleAddon = (addonId: string) => {
-    setSelectedAddons(prev =>
-      prev.includes(addonId)
-        ? prev.filter(id => id !== addonId)
-        : [...prev, addonId]
-    );
+    setSelectedAddons(prev => {
+      if (prev.includes(addonId)) {
+        // Remove addon and its quantity
+        const newQuantities = { ...addonQuantities };
+        delete newQuantities[addonId];
+        setAddonQuantities(newQuantities);
+        return prev.filter(id => id !== addonId);
+      } else {
+        // Add addon with default quantity of 1
+        setAddonQuantities({ ...addonQuantities, [addonId]: 1 });
+        return [...prev, addonId];
+      }
+    });
+  };
+
+  const updateAddonQuantity = (addonId: string, quantity: number) => {
+    if (quantity < 1) return;
+    setAddonQuantities({ ...addonQuantities, [addonId]: quantity });
   };
 
   const calculatePrice = () => {
     if (!service?.experience) return 0;
     
-    let price = service.experience.base_price + (service.price_modifier || 0);
+    // Base price per person
+    let basePrice = service.experience.base_price + (service.price_modifier || 0);
+    let price = basePrice * paxCount;
     
-    // Add selected addons
+    // Add selected addons with quantities
     selectedAddons.forEach(addonId => {
       const addon = service.addons.find(a => a.id === addonId);
       if (addon) {
-        price += addon.price;
+        const quantity = addonQuantities[addonId] || 1;
+        price += addon.price * quantity;
       }
     });
     
@@ -154,6 +172,8 @@ const Booking = () => {
       end_time: convertTo24Hour(endTime),
       total_price: calculatePrice(),
       selected_addons: selectedAddons,
+      pax_count: paxCount,
+      addon_quantities: addonQuantities,
     };
     
     localStorage.setItem("pendingBooking", JSON.stringify(bookingData));
@@ -462,6 +482,39 @@ const Booking = () => {
             </CardContent>
           </Card>
 
+          {/* Number of Pax */}
+          <Card className="shadow-card">
+            <CardHeader>
+              <h4 className="text-lg font-heading font-semibold">Number of People</h4>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setPaxCount(Math.max(1, paxCount - 1))}
+                  disabled={paxCount <= 1}
+                >
+                  -
+                </Button>
+                <span className="text-xl font-semibold w-10 text-center">{paxCount}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setPaxCount(paxCount + 1)}
+                >
+                  +
+                </Button>
+                <span className="text-sm text-muted-foreground">person(s)</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Base price is RM {service.experience.base_price + (service.price_modifier || 0)} per person
+              </p>
+            </CardContent>
+          </Card>
+
           {/* Add-ons from buddy service */}
           {service.addons.length > 0 && (
             <Card className="shadow-card">
@@ -472,24 +525,54 @@ const Booking = () => {
                 {service.addons.map((addon) => (
                   <div 
                     key={addon.id}
-                    className={`flex items-center space-x-3 p-4 rounded-lg border-2 bg-card transition-all ${
+                    className={`p-4 rounded-lg border-2 bg-card transition-all ${
                       selectedAddons.includes(addon.id) ? "border-primary" : "border-border hover:border-primary/50"
                     }`}
                   >
-                    <Checkbox 
-                      id={addon.id} 
-                      checked={selectedAddons.includes(addon.id)} 
-                      onCheckedChange={() => toggleAddon(addon.id)} 
-                    />
-                    <Label htmlFor={addon.id} className="flex-1 cursor-pointer">
-                      <div className="font-medium text-foreground">
-                        {addon.name} (+RM{addon.price})
+                    <div className="flex items-center space-x-3">
+                      <Checkbox 
+                        id={addon.id} 
+                        checked={selectedAddons.includes(addon.id)} 
+                        onCheckedChange={() => toggleAddon(addon.id)} 
+                      />
+                      <Label htmlFor={addon.id} className="flex-1 cursor-pointer">
+                        <div className="font-medium text-foreground">
+                          {addon.name} (+RM{addon.price} each)
+                        </div>
+                        {addon.description && (
+                          <div className="text-sm text-muted-foreground">{addon.description}</div>
+                        )}
+                      </Label>
+                    </div>
+                    {/* Quantity selector for selected addons */}
+                    {selectedAddons.includes(addon.id) && (
+                      <div className="flex items-center gap-3 mt-3 ml-7">
+                        <span className="text-sm text-muted-foreground">Quantity:</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => updateAddonQuantity(addon.id, (addonQuantities[addon.id] || 1) - 1)}
+                          disabled={(addonQuantities[addon.id] || 1) <= 1}
+                        >
+                          -
+                        </Button>
+                        <span className="text-sm font-medium w-6 text-center">{addonQuantities[addon.id] || 1}</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => updateAddonQuantity(addon.id, (addonQuantities[addon.id] || 1) + 1)}
+                        >
+                          +
+                        </Button>
+                        <span className="text-sm text-nature font-medium ml-2">
+                          = RM{addon.price * (addonQuantities[addon.id] || 1)}
+                        </span>
                       </div>
-                      {addon.description && (
-                        <div className="text-sm text-muted-foreground">{addon.description}</div>
-                      )}
-                    </Label>
-                    {selectedAddons.includes(addon.id) && <div className="w-4 h-4 rounded-full bg-nature" />}
+                    )}
                   </div>
                 ))}
               </CardContent>
@@ -501,22 +584,21 @@ const Booking = () => {
             <CardContent className="p-6">
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Base price</span>
-                  <span>RM {service.experience.base_price}</span>
+                  <span className="text-muted-foreground">
+                    Base price × {paxCount} {paxCount === 1 ? 'person' : 'people'}
+                  </span>
+                  <span>RM {(service.experience.base_price + (service.price_modifier || 0)) * paxCount}</span>
                 </div>
-                {(service.price_modifier || 0) > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Buddy fee</span>
-                    <span>RM {service.price_modifier}</span>
-                  </div>
-                )}
                 {selectedAddons.map(addonId => {
                   const addon = service.addons.find(a => a.id === addonId);
                   if (!addon) return null;
+                  const qty = addonQuantities[addonId] || 1;
                   return (
                     <div key={addonId} className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{addon.name}</span>
-                      <span>RM {addon.price}</span>
+                      <span className="text-muted-foreground">
+                        {addon.name} {qty > 1 ? `× ${qty}` : ''}
+                      </span>
+                      <span>RM {addon.price * qty}</span>
                     </div>
                   );
                 })}

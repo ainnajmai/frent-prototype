@@ -1026,7 +1026,17 @@ export default function BuddyProfile() {
               <Input
                 id="serviceTags"
                 value={serviceForm.tags.join(", ")}
-                onChange={(e) => setServiceForm({ ...serviceForm, tags: e.target.value.split(",").map(t => t.trim()).filter(Boolean) })}
+                onChange={(e) => {
+                  // Allow commas before content - just split and keep non-empty
+                  const value = e.target.value;
+                  const tags = value.split(",").map(t => t.trim());
+                  // Keep the last empty item if user is typing (allows comma before content)
+                  if (value.endsWith(",")) {
+                    setServiceForm({ ...serviceForm, tags: [...tags.filter(Boolean), ""] });
+                  } else {
+                    setServiceForm({ ...serviceForm, tags: tags.filter(Boolean) });
+                  }
+                }}
                 placeholder="e.g., adventure, photography, nature"
               />
             </div>

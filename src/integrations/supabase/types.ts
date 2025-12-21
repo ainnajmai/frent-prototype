@@ -46,6 +46,7 @@ export type Database = {
       }
       bookings: {
         Row: {
+          addon_quantities: Json | null
           booking_date: string
           buddy_id: string
           completed_at: string | null
@@ -54,6 +55,7 @@ export type Database = {
           experience_id: string
           id: string
           notes: string | null
+          pax_count: number
           scheduled_end_at: string | null
           selected_addons: string[] | null
           start_time: string
@@ -63,6 +65,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          addon_quantities?: Json | null
           booking_date: string
           buddy_id: string
           completed_at?: string | null
@@ -71,6 +74,7 @@ export type Database = {
           experience_id: string
           id?: string
           notes?: string | null
+          pax_count?: number
           scheduled_end_at?: string | null
           selected_addons?: string[] | null
           start_time: string
@@ -80,6 +84,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          addon_quantities?: Json | null
           booking_date?: string
           buddy_id?: string
           completed_at?: string | null
@@ -88,6 +93,7 @@ export type Database = {
           experience_id?: string
           id?: string
           notes?: string | null
+          pax_count?: number
           scheduled_end_at?: string | null
           selected_addons?: string[] | null
           start_time?: string

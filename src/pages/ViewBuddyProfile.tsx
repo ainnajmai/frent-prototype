@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { 
   BadgeCheck, MapPin, Phone, Mail, Clock, DollarSign, 
-  Star, ArrowLeft, MessageSquare, Flag
+  Star, ArrowLeft, MessageSquare, Flag, AlertTriangle
 } from "lucide-react";
 import { useProfileById } from "@/hooks/useProfile";
 import { useBuddyServices } from "@/hooks/useBuddyServices";
@@ -17,6 +17,7 @@ import { useBuddyReviews } from "@/hooks/useReviews";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import ReportUserDialog from "@/components/ReportUserDialog";
+import FlagExperienceDialog from "@/components/FlagExperienceDialog";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ViewBuddyProfile() {
@@ -24,6 +25,8 @@ export default function ViewBuddyProfile() {
   const navigate = useNavigate();
   const { loading: authLoading } = useAuth();
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [flagExperienceOpen, setFlagExperienceOpen] = useState(false);
+  const [experienceToFlag, setExperienceToFlag] = useState<{ id: string; name: string } | null>(null);
 
   // Get buddy profile to find user_id
   const { data: buddyProfile } = useQuery({
@@ -191,9 +194,22 @@ export default function ViewBuddyProfile() {
                                   <DollarSign className="w-4 h-4" />
                                   <span>RM{service.experience?.base_price}</span>
                                 </div>
-                                <Button size="sm" onClick={() => navigate(`/booking?buddyId=${buddyId}&serviceId=${service.id}&experienceId=${service.experience?.id}`)}>
-                                  Book Now
-                                </Button>
+                                <div className="flex gap-1">
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost"
+                                    onClick={() => {
+                                      setExperienceToFlag({ id: service.experience?.id || '', name: service.experience?.name || '' });
+                                      setFlagExperienceOpen(true);
+                                    }}
+                                    className="text-muted-foreground hover:text-destructive"
+                                  >
+                                    <AlertTriangle className="w-4 h-4" />
+                                  </Button>
+                                  <Button size="sm" onClick={() => navigate(`/booking?buddyId=${buddyId}&serviceId=${service.id}&experienceId=${service.experience?.id}`)}>
+                                    Book Now
+                                  </Button>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -270,6 +286,14 @@ export default function ViewBuddyProfile() {
         reportedUserId={buddyProfile?.user_id}
         reportedUserName={profile?.full_name || undefined}
         context="profile"
+      />
+
+      {/* Flag Experience Dialog */}
+      <FlagExperienceDialog
+        open={flagExperienceOpen}
+        onOpenChange={setFlagExperienceOpen}
+        experienceId={experienceToFlag?.id}
+        experienceName={experienceToFlag?.name}
       />
     </div>
   );

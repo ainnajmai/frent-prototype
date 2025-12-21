@@ -122,8 +122,11 @@ export function useBuddyNetIncome() {
         const amount = Number(t.amount);
         switch (t.transaction_type) {
           case "payout":
-          case "charge":
-            grossEarnings += amount;
+            // Payout is the net after platform fee. Gross = payout / 0.9
+            grossEarnings += Math.round((amount / 0.9) * 100) / 100;
+            break;
+          case "cancellation_fee":
+            cancellationFees += amount;
             break;
           case "platform_fee":
             platformFees += amount;
@@ -134,9 +137,6 @@ export function useBuddyNetIncome() {
             break;
           case "penalty":
             penalties += amount;
-            break;
-          case "cancellation_fee":
-            cancellationFees += amount;
             break;
         }
       });
