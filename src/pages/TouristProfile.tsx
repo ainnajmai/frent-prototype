@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, LogOut, Save, Edit, X, Mail, Phone, MapPin } from "lucide-react";
+import { Camera, LogOut, Save, Edit, X, Mail, Phone, MapPin, FileText, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
@@ -288,6 +288,20 @@ const TouristProfile = () => {
                 </CardHeader>
                 <CardContent>
                   <p className="text-foreground">{profile?.bio || "No bio yet. Edit your profile to add one!"}</p>
+                </CardContent>
+              </Card>
+
+              {/* My Reports Link */}
+              <Card 
+                className="shadow-card cursor-pointer hover:bg-accent/50 transition-colors"
+                onClick={() => navigate("/my-reports")}
+              >
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <FileText className="w-5 h-5 text-muted-foreground" />
+                    <span className="font-medium text-foreground">My Reports</span>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
                 </CardContent>
               </Card>
 
