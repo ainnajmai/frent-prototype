@@ -233,12 +233,8 @@ export default function BuddySchedule() {
                         }`}>
                           {format(day, "d")}
                         </div>
-                        {isBlocked && (
-                          <div className="text-xs px-1 py-0.5 rounded bg-destructive/20 text-destructive truncate">
-                            Blocked
-                          </div>
-                        )}
-                        {hasEvents && !isBlocked && (
+                        {/* Prioritize showing booking details over blocked indicator */}
+                        {hasEvents ? (
                           <div className="space-y-0.5">
                             {dayBookings.slice(0, 2).map((booking) => (
                               <div
@@ -254,7 +250,11 @@ export default function BuddySchedule() {
                               </div>
                             )}
                           </div>
-                        )}
+                        ) : isBlocked ? (
+                          <div className="text-xs px-1 py-0.5 rounded bg-destructive/20 text-destructive truncate">
+                            Blocked
+                          </div>
+                        ) : null}
                       </button>
                     );
                   })}
