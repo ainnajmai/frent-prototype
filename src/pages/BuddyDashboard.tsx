@@ -5,10 +5,12 @@ import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ModeSwitcher } from "@/components/ModeSwitcher";
-import { DollarSign, CheckCircle, Star, TrendingUp, User, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { DollarSign, CheckCircle, Star, TrendingUp, User, LogOut, ChevronLeft, ChevronRight, Wallet, ArrowUpRight, ArrowDownRight, MinusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyStats, useRecentPayments, useWeeklyRevenue } from "@/hooks/useBuddyStats";
+import { useBuddyTransactionHistory, useBuddyNetIncome } from "@/hooks/useBuddyTransactionHistory";
 import {
   ChartConfig,
   ChartContainer,
@@ -16,6 +18,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import { format } from "date-fns";
 
 const chartConfig = {
   revenue: {
@@ -31,6 +34,8 @@ const BuddyDashboard = () => {
   const { data: stats, isLoading: statsLoading } = useBuddyStats();
   const { data: recentPayments, isLoading: paymentsLoading } = useRecentPayments();
   const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue(weekOffset);
+  const { data: transactions, isLoading: transactionsLoading } = useBuddyTransactionHistory(10);
+  const { data: netIncome, isLoading: netIncomeLoading } = useBuddyNetIncome();
 
   // Redirect to home if not in buddy mode (only after loading is complete)
   useEffect(() => {
@@ -182,6 +187,58 @@ const BuddyDashboard = () => {
             </CardContent>
           </Card>
 
+          {/* Net Income Summary */}
+          <Card className="shadow-card bg-gradient-to-br from-nature/10 to-nature/5 border-nature/20">
+            <CardHeader>
+              <CardTitle className="text-lg font-heading flex items-center gap-2">
+                <Wallet className="w-5 h-5 text-nature" />
+                Net Income Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {netIncomeLoading ? (
+                <div className="text-center py-4 text-muted-foreground">Loading...</div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-3 rounded-lg bg-background/80">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <ArrowUpRight className="w-4 h-4 text-nature" />
+                        Gross Earnings
+                      </div>
+                      <p className="text-xl font-bold text-foreground">RM {netIncome?.grossEarnings || 0}</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-background/80">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <MinusCircle className="w-4 h-4 text-amber-500" />
+                        Platform Fees
+                      </div>
+                      <p className="text-xl font-bold text-foreground">RM {netIncome?.platformFees || 0}</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-background/80">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <ArrowDownRight className="w-4 h-4 text-destructive" />
+                        Refunds
+                      </div>
+                      <p className="text-xl font-bold text-foreground">RM {netIncome?.refunds || 0}</p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-background/80">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                        <ArrowDownRight className="w-4 h-4 text-destructive" />
+                        Penalties
+                      </div>
+                      <p className="text-xl font-bold text-foreground">RM {netIncome?.penalties || 0}</p>
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-lg bg-nature/20 border border-nature/30">
+                    <div className="text-sm text-nature font-medium mb-1">Net Income</div>
+                    <p className="text-3xl font-bold text-nature">RM {netIncome?.netIncome || 0}</p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Recent Payments */}
           <Card className="shadow-card">
             <CardHeader>
@@ -219,6 +276,69 @@ const BuddyDashboard = () => {
                     </div>
                   </div>
                 ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Transaction History */}
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-heading">Transaction History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {transactionsLoading ? (
+                <div className="text-center py-4 text-muted-foreground">Loading...</div>
+              ) : !transactions || transactions.length === 0 ? (
+                <div className="text-center py-4 text-muted-foreground">
+                  No transactions yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {transactions.map((transaction) => {
+                    const isPositive = transaction.type === "payout" || transaction.type === "charge";
+                    const typeLabels: Record<string, string> = {
+                      charge: "Payment Received",
+                      payout: "Payout",
+                      refund: "Refund",
+                      partial_refund: "Partial Refund",
+                      platform_fee: "Platform Fee",
+                      penalty: "Penalty",
+                    };
+                    
+                    return (
+                      <div 
+                        key={transaction.id} 
+                        className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            isPositive ? "bg-nature/20" : "bg-destructive/20"
+                          }`}>
+                            {isPositive ? (
+                              <ArrowUpRight className="w-4 h-4 text-nature" />
+                            ) : (
+                              <ArrowDownRight className="w-4 h-4 text-destructive" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground">{typeLabels[transaction.type] || transaction.type}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {transaction.experienceName || transaction.description || "—"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className={`font-semibold ${isPositive ? "text-nature" : "text-destructive"}`}>
+                            {isPositive ? "+" : "-"}RM {transaction.amount}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {format(new Date(transaction.createdAt), "MMM d, yyyy")}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </CardContent>
           </Card>
