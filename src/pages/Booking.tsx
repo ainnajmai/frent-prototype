@@ -9,9 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Star, CalendarIcon, Loader2, LogIn, Info, AlertTriangle } from "lucide-react";
+import { Star, CalendarIcon, Loader2, LogIn, Info, AlertTriangle, Flag } from "lucide-react";
 import { toast } from "sonner";
-import { format, isSameDay } from "date-fns";
+import { format, isSameDay, isToday } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useServiceById } from "@/hooks/useServiceById";
@@ -19,6 +19,7 @@ import { useBookedSlots } from "@/hooks/useBookedSlots";
 import { useBuddyBlockedDates } from "@/hooks/useBuddyBlockedDates";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookingReviewsSection } from "@/components/BookingReviewsSection";
+import FlagExperienceDialog from "@/components/FlagExperienceDialog";
 
 const Booking = () => {
   const navigate = useNavigate();
@@ -50,6 +51,7 @@ const Booking = () => {
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [paxCount, setPaxCount] = useState(1);
   const [addonQuantities, setAddonQuantities] = useState<Record<string, number>>({});
+  const [showFlagDialog, setShowFlagDialog] = useState(false);
 
   // Fetch booked slots for the selected date
   const { data: bookedSlots } = useBookedSlots(service?.buddy_id, selectedDate);
@@ -185,6 +187,9 @@ const Booking = () => {
   const isDateUnavailable = (date: Date) => {
     // Past dates are unavailable
     if (date < new Date(new Date().setHours(0, 0, 0, 0))) return true;
+    
+    // Same-day bookings are not allowed
+    if (isToday(date)) return true;
     
     // Check if date is blocked by buddy
     const isBlocked = blockedDates.some(blocked => 
@@ -375,7 +380,7 @@ const Booking = () => {
                 </PopoverContent>
               </Popover>
               <p className="text-sm text-muted-foreground mt-2">
-                Grayed out dates are unavailable
+                Grayed out dates are unavailable. Same-day bookings are not allowed.
               </p>
             </CardContent>
           </Card>
@@ -637,8 +642,31 @@ const Booking = () => {
           >
             Continue to Payment
           </Button>
+
+          {/* Flag Experience Button */}
+          {isLoggedIn && !isOwnExperience && (
+            <div className="flex justify-center pt-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowFlagDialog(true)}
+                className="text-muted-foreground hover:text-destructive"
+              >
+                <Flag className="w-4 h-4 mr-2" />
+                Report this experience
+              </Button>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Flag Experience Dialog */}
+      <FlagExperienceDialog
+        open={showFlagDialog}
+        onOpenChange={setShowFlagDialog}
+        experienceId={service?.experience_id}
+        experienceName={service?.experience?.name}
+      />
     </div>
   );
 };

@@ -39,11 +39,12 @@ export function useBuddyTransactionHistory(limit: number = 10) {
 
       if (profileError || !buddyProfile) return [];
 
-      // Get transactions for this buddy
+      // Get transactions for this buddy - only for bookings where they are the buddy
       const { data: transactions, error: transError } = await supabase
         .from("transaction_history")
         .select("*, bookings!inner(tourist_id, experience_id, buddy_id)")
         .eq("user_id", user.id)
+        .eq("bookings.buddy_id", buddyProfile.id)
         .order("created_at", { ascending: false })
         .limit(limit);
 
@@ -94,11 +95,30 @@ export function useBuddyNetIncome() {
     queryFn: async () => {
       if (!user?.id) return null;
 
-      // Get all transactions for this buddy
+      // Get buddy profile
+      const { data: buddyProfile, error: profileError } = await supabase
+        .from("buddy_profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+
+      if (profileError || !buddyProfile) {
+        return {
+          grossEarnings: 0,
+          platformFees: 0,
+          refunds: 0,
+          penalties: 0,
+          cancellationFees: 0,
+          netIncome: 0,
+        } as BuddyNetIncome;
+      }
+
+      // Get all transactions for this buddy - only for bookings where they are the buddy
       const { data: transactions, error } = await supabase
         .from("transaction_history")
-        .select("transaction_type, amount")
-        .eq("user_id", user.id);
+        .select("transaction_type, amount, bookings!inner(buddy_id)")
+        .eq("user_id", user.id)
+        .eq("bookings.buddy_id", buddyProfile.id);
 
       if (error) throw error;
       if (!transactions || transactions.length === 0) {
