@@ -166,10 +166,12 @@ const MyBooking = () => {
     if (bookingToCancel && user) {
       setProcessingBookingId(bookingToCancel.id);
       try {
-        // Process partial refund (70% back to tourist)
+        // Process partial refund (70% back to tourist, 30% to buddy as cancellation fee)
+        const buddyUserId = bookingToCancel.buddy_profile?.user_id;
         await processRefund.mutateAsync({ 
           bookingId: bookingToCancel.id, 
-          refundType: "partial" 
+          refundType: "partial",
+          buddyUserId: buddyUserId,
         });
         
         await updateBookingStatus.mutateAsync({ 
@@ -178,7 +180,6 @@ const MyBooking = () => {
         });
         
         // Notify buddy about cancellation
-        const buddyUserId = bookingToCancel.buddy_profile?.user_id;
         if (buddyUserId) {
           const experienceName = bookingToCancel.experience?.name || "the trip";
           await supabase.from("messages").insert({
