@@ -135,7 +135,7 @@ const AdminBookings: React.FC = () => {
     },
     {
       header: 'Price',
-      accessor: (row: BookingRow) => `₱${row.total_price.toLocaleString()}`,
+      accessor: (row: BookingRow) => `RM ${row.total_price.toLocaleString()}`,
     },
     {
       header: 'Status',
@@ -230,7 +230,7 @@ const AdminBookings: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-muted-foreground">Total Price</p>
-                    <p className="font-semibold">₱{selectedBooking.total_price.toLocaleString()}</p>
+                    <p className="font-semibold">RM {selectedBooking.total_price.toLocaleString()}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Date</p>
