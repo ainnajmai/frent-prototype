@@ -43,16 +43,25 @@ export function useBuddyStats() {
         } as BuddyStats;
       }
 
-      // Get completed bookings
+      // Get completed bookings count for sessions
       const { data: bookings, error: bookingsError } = await supabase
         .from("bookings")
-        .select("total_price")
+        .select("id")
         .eq("buddy_id", buddyProfile.id)
         .eq("status", "completed");
 
       if (bookingsError) throw bookingsError;
 
-      const totalEarnings = bookings?.reduce((sum, b) => sum + Number(b.total_price), 0) || 0;
+      // Get all earnings from transaction history (payouts + cancellation fees)
+      const { data: transactions, error: transError } = await supabase
+        .from("transaction_history")
+        .select("transaction_type, amount")
+        .eq("user_id", user.id)
+        .in("transaction_type", ["payout", "cancellation_fee"]);
+
+      if (transError) throw transError;
+
+      const totalEarnings = transactions?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
       const completedSessions = bookings?.length || 0;
       const averagePerSession = completedSessions > 0 ? totalEarnings / completedSessions : 0;
 
@@ -151,13 +160,6 @@ export function useWeeklyRevenue(weekOffset: number = 0) {
     queryFn: async () => {
       if (!user?.id) return [];
 
-      // Get buddy profile
-      const { data: buddyProfile, error: profileError } = await supabase
-        .from("buddy_profiles")
-        .select("id")
-        .eq("user_id", user.id)
-        .single();
-
       // Generate 7 days for the selected week
       const today = new Date();
       const weekStart = new Date(today);
@@ -177,30 +179,28 @@ export function useWeeklyRevenue(weekOffset: number = 0) {
         });
       }
 
-      if (profileError || !buddyProfile) {
-        return last7Days;
-      }
-
       // Get date range for the week
       const weekEnd = new Date(weekStart);
       const weekAgo = new Date(weekStart);
       weekAgo.setDate(weekAgo.getDate() - 7);
 
-      const { data: bookings, error: bookingsError } = await supabase
-        .from("bookings")
-        .select("total_price, booking_date")
-        .eq("buddy_id", buddyProfile.id)
-        .eq("status", "completed")
-        .gte("booking_date", weekAgo.toISOString().split("T")[0])
-        .lte("booking_date", weekEnd.toISOString().split("T")[0]);
+      // Get all earnings from transaction history (payouts + cancellation fees) for this week
+      const { data: transactions, error: transError } = await supabase
+        .from("transaction_history")
+        .select("amount, created_at, transaction_type")
+        .eq("user_id", user.id)
+        .in("transaction_type", ["payout", "cancellation_fee"])
+        .gte("created_at", weekAgo.toISOString())
+        .lte("created_at", weekEnd.toISOString());
 
-      if (bookingsError) throw bookingsError;
+      if (transError) throw transError;
 
       // Add revenue to matching days
-      bookings?.forEach((booking) => {
-        const dayEntry = last7Days.find((d) => d.date === booking.booking_date);
+      transactions?.forEach((transaction) => {
+        const transDate = new Date(transaction.created_at).toISOString().split("T")[0];
+        const dayEntry = last7Days.find((d) => d.date === transDate);
         if (dayEntry) {
-          dayEntry.revenue += Number(booking.total_price);
+          dayEntry.revenue += Number(transaction.amount);
         }
       });
 
