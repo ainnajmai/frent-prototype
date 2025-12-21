@@ -9,11 +9,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Send, Calendar, MessageCircle, Lock, LogOut, Flag } from "lucide-react";
+import { Send, Calendar, MessageCircle, Lock, LogOut, Flag, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBookingChats, useBookingMessages, canSendChatMessage, BookingChatRoom } from "@/hooks/useBookingChats";
 import { format } from "date-fns";
 import ReportUserDialog from "@/components/ReportUserDialog";
+import FlagMessageDialog from "@/components/FlagMessageDialog";
 
 // Helper to format time to HH:MM AM/PM
 const formatTimeDisplay = (time: string) => {
@@ -40,6 +41,8 @@ export default function BuddyMessages() {
   const { messages, sendMessage, isSending } = useBookingMessages(selectedBookingId);
   const [newMessage, setNewMessage] = useState("");
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [flagDialogOpen, setFlagDialogOpen] = useState(false);
+  const [messageToFlag, setMessageToFlag] = useState<{ id: string; content: string; senderName: string } | null>(null);
 
   // Get selected chat room
   const selectedRoom = chatRooms.find(r => r.bookingId === selectedBookingId);
@@ -276,33 +279,52 @@ export default function BuddyMessages() {
                         messages.map((msg) => (
                           <div
                             key={msg.id}
-                            className={`flex ${msg.sender_id === user?.id ? "justify-end" : "justify-start"}`}
+                            className={`flex group ${msg.sender_id === user?.id ? "justify-end" : "justify-start"}`}
                           >
-                            <div
-                              className={`max-w-[70%] rounded-2xl px-4 py-2 ${
-                                msg.sender_id === user?.id
-                                  ? "bg-primary text-primary-foreground"
-                                  : "bg-muted text-foreground"
-                              }`}
-                            >
-                              <p className="text-sm">{msg.content}</p>
-                              <div className={`flex items-center gap-1 mt-1 ${
-                                msg.sender_id === user?.id ? "justify-end" : ""
-                              }`}>
-                                <p
-                                  className={`text-xs ${
-                                    msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
-                                  }`}
-                                >
-                                  {formatMessageTime(msg.created_at)}
-                                </p>
-                                {/* Read receipt for sent messages */}
-                                {msg.sender_id === user?.id && (
-                                  <span className={`text-xs ${msg.is_read ? "text-sky-400" : "text-primary-foreground/50"}`}>
-                                    {msg.is_read ? "✓✓" : "✓"}
-                                  </span>
-                                )}
+                            <div className="relative">
+                              <div
+                                className={`max-w-[70%] rounded-2xl px-4 py-2 ${
+                                  msg.sender_id === user?.id
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted text-foreground"
+                                }`}
+                              >
+                                <p className="text-sm">{msg.content}</p>
+                                <div className={`flex items-center gap-1 mt-1 ${
+                                  msg.sender_id === user?.id ? "justify-end" : ""
+                                }`}>
+                                  <p
+                                    className={`text-xs ${
+                                      msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
+                                    }`}
+                                  >
+                                    {formatMessageTime(msg.created_at)}
+                                  </p>
+                                  {/* Read receipt for sent messages */}
+                                  {msg.sender_id === user?.id && (
+                                    <span className={`text-xs ${msg.is_read ? "text-sky-400" : "text-primary-foreground/50"}`}>
+                                      {msg.is_read ? "✓✓" : "✓"}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
+                              {/* Flag button for received messages */}
+                              {msg.sender_id !== user?.id && (
+                                <button
+                                  onClick={() => {
+                                    setMessageToFlag({
+                                      id: msg.id,
+                                      content: msg.content,
+                                      senderName: selectedRoom?.otherUserName || "User",
+                                    });
+                                    setFlagDialogOpen(true);
+                                  }}
+                                  className="absolute -right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-destructive/10"
+                                  title="Flag message"
+                                >
+                                  <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))
@@ -365,6 +387,15 @@ export default function BuddyMessages() {
         reportedUserName={selectedRoom?.otherUserName}
         reportedBookingId={selectedBookingId || undefined}
         context="chat"
+      />
+
+      {/* Flag Message Dialog */}
+      <FlagMessageDialog
+        open={flagDialogOpen}
+        onOpenChange={setFlagDialogOpen}
+        messageId={messageToFlag?.id || null}
+        messageContent={messageToFlag?.content || null}
+        senderName={messageToFlag?.senderName || null}
       />
     </div>
   );

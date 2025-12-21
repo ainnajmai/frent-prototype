@@ -571,6 +571,7 @@ export const useAdminDashboardStats = () => {
         { count: pendingBookings },
         { count: pendingReports },
         { count: pendingVerifications },
+        { count: pendingChatFlags },
       ] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('buddy_profiles').select('*', { count: 'exact', head: true }),
@@ -578,6 +579,7 @@ export const useAdminDashboardStats = () => {
         supabase.from('bookings').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
         supabase.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
         supabase.from('buddy_profiles').select('*', { count: 'exact', head: true }).eq('verification_status', 'pending'),
+        supabase.from('chat_flags').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
 
       return {
@@ -587,6 +589,71 @@ export const useAdminDashboardStats = () => {
         pendingBookings: pendingBookings || 0,
         pendingReports: pendingReports || 0,
         pendingVerifications: pendingVerifications || 0,
+        pendingChatFlags: pendingChatFlags || 0,
+      };
+    },
+  });
+};
+
+// Platform earnings stats
+export const useAdminPlatformEarnings = () => {
+  return useQuery({
+    queryKey: ['admin-platform-earnings'],
+    queryFn: async () => {
+      // Get all transaction history for platform fees
+      const { data: transactions, error } = await supabase
+        .from('transaction_history')
+        .select('transaction_type, amount');
+
+      if (error) throw error;
+
+      let platformFeesFromBookings = 0;
+      let platformFeesFromCancellations = 0;
+      let totalGrossVolume = 0;
+
+      // Group transactions - platform fees are recorded under tourist's user_id
+      // We need to identify platform fees from completed bookings vs cancellations
+      transactions?.forEach((t) => {
+        const amount = Number(t.amount);
+        if (t.transaction_type === 'platform_fee') {
+          // Check if description contains "cancellation" to differentiate
+          platformFeesFromCancellations += amount; // We'll refine this below
+        } else if (t.transaction_type === 'charge') {
+          totalGrossVolume += amount;
+        }
+      });
+
+      // Get escrow transactions for more accurate platform fee calculation from completed bookings
+      const { data: escrowData } = await supabase
+        .from('escrow_transactions')
+        .select('platform_fee, status');
+
+      escrowData?.forEach((e) => {
+        if (e.status === 'released') {
+          platformFeesFromBookings += Number(e.platform_fee);
+        }
+      });
+
+      // Recalculate cancellation platform fees (those recorded in transaction_history)
+      const { data: cancellationFees } = await supabase
+        .from('transaction_history')
+        .select('amount, description')
+        .eq('transaction_type', 'platform_fee');
+
+      platformFeesFromCancellations = 0;
+      cancellationFees?.forEach((t) => {
+        if (t.description?.toLowerCase().includes('cancellation')) {
+          platformFeesFromCancellations += Number(t.amount);
+        }
+      });
+
+      const totalPlatformEarnings = platformFeesFromBookings + platformFeesFromCancellations;
+
+      return {
+        totalGrossVolume,
+        platformFeesFromBookings,
+        platformFeesFromCancellations,
+        totalPlatformEarnings,
       };
     },
   });

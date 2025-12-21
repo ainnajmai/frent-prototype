@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, Eye, CheckCircle, XCircle, Clock, AlertTriangle, Ban, ShieldAlert, Image } from 'lucide-react';
+import { MoreHorizontal, Eye, CheckCircle, XCircle, Clock, AlertTriangle, Ban, ShieldAlert, Image, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -37,6 +37,7 @@ interface ReportRow {
   status: string;
   resolution_notes: string | null;
   created_at: string;
+  reporter_id: string;
   reported_user_id: string | null;
   reporterProfile?: { full_name: string | null; email: string | null } | null;
   reportedUserProfile?: { full_name: string | null; email: string | null } | null;
@@ -53,7 +54,7 @@ const AdminReports: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [selectedReport, setSelectedReport] = useState<ReportRow | null>(null);
-  const [actionType, setActionType] = useState<'view' | 'resolve' | 'dismiss' | 'review' | 'warn' | 'suspend' | 'ban' | null>(null);
+  const [actionType, setActionType] = useState<'view' | 'resolve' | 'dismiss' | 'review' | 'warn' | 'suspend' | 'ban' | 'warn_reporter' | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [warningReason, setWarningReason] = useState('');
   const [suspensionDays, setSuspensionDays] = useState('7');
@@ -221,6 +222,37 @@ const AdminReports: React.FC = () => {
     }
   };
 
+  // Warn the reporter for submitting a fake/false report
+  const handleWarnReporter = async () => {
+    if (!selectedReport?.reporter_id || !adminUser || !warningReason.trim()) return;
+
+    try {
+      await createUserWarning.mutateAsync({
+        userId: selectedReport.reporter_id,
+        issuedBy: adminUser.id,
+        reason: `FAKE REPORT: ${warningReason.trim()}`,
+        severity: 'warning',
+      });
+
+      await updateReportStatus.mutateAsync({
+        reportId: selectedReport.id,
+        status: 'dismissed',
+        resolutionNotes: `Report dismissed as fake/false. Reporter warned: ${warningReason}`,
+        resolvedBy: adminUser.id,
+      });
+
+      await logAdminActivity('Warn Reporter for Fake Report', 'user', selectedReport.reporter_id, {
+        reportId: selectedReport.id,
+        reason: warningReason,
+      });
+
+      toast.success('Reporter has been warned for submitting a fake report');
+      resetDialogs();
+    } catch (error) {
+      toast.error('Failed to warn reporter');
+    }
+  };
+
   const resetDialogs = () => {
     setSelectedReport(null);
     setActionType(null);
@@ -363,6 +395,14 @@ const AdminReports: React.FC = () => {
                 >
                   <XCircle className="w-4 h-4 mr-2" />
                   Dismiss
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => { setSelectedReport(row); setActionType('warn_reporter'); }}
+                  className="text-amber-600"
+                >
+                  <UserX className="w-4 h-4 mr-2" />
+                  Warn Reporter (Fake Report)
                 </DropdownMenuItem>
               </>
             )}
@@ -752,6 +792,50 @@ const AdminReports: React.FC = () => {
                 disabled={updateUserSuspension.isPending || !warningReason.trim()}
               >
                 Permanently Ban User
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Warn Reporter Dialog */}
+        <Dialog open={actionType === 'warn_reporter' && !!selectedReport} onOpenChange={() => resetDialogs()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-amber-600">
+                <UserX className="w-5 h-5" />
+                Warn Reporter for Fake Report
+              </DialogTitle>
+              <DialogDescription>
+                Issue a warning to {selectedReport?.reporterProfile?.full_name || 'the reporter'} for submitting a false or misleading report.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="p-4 bg-amber-500/10 rounded-lg border border-amber-500/20">
+                <p className="text-sm text-amber-600 font-medium">
+                  This will dismiss the report and warn the reporter for abuse of the reporting system.
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="fake-report-reason">Warning Reason *</Label>
+                <Textarea
+                  id="fake-report-reason"
+                  value={warningReason}
+                  onChange={(e) => setWarningReason(e.target.value)}
+                  placeholder="Explain why this report is considered fake/false..."
+                  className="min-h-[100px]"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => resetDialogs()}>
+                Cancel
+              </Button>
+              <Button 
+                className="bg-amber-600 hover:bg-amber-700"
+                onClick={handleWarnReporter}
+                disabled={createUserWarning.isPending || !warningReason.trim()}
+              >
+                Warn Reporter
               </Button>
             </DialogFooter>
           </DialogContent>
