@@ -307,21 +307,6 @@ const TransactionHistory = () => {
 
       <div className="container mx-auto px-6 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
-          {/* Mode Switcher */}
-          {isBuddy && (
-            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as ViewMode)} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 max-w-sm">
-                <TabsTrigger value="tourist" className="gap-2">
-                  <Users className="w-4 h-4" />
-                  Tourist
-                </TabsTrigger>
-                <TabsTrigger value="buddy" className="gap-2">
-                  <Briefcase className="w-4 h-4" />
-                  Buddy
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          )}
 
           {viewMode === "tourist" ? (
             <>
