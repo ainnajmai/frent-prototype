@@ -311,7 +311,11 @@ const BuddyDashboard = () => {
               ) : (
                 <div className="space-y-3">
                   {transactions.map((transaction) => {
-                    const isPositive = transaction.type === "payout" || transaction.type === "charge" || transaction.type === "cancellation_fee";
+                    const isPositive = transaction.type === "payout" || transaction.type === "cancellation_fee";
+                    // For payout, show gross amount (before platform fee deduction)
+                    const displayAmount = transaction.type === "payout" 
+                      ? Math.round((transaction.amount / 0.9) * 100) / 100 
+                      : transaction.amount;
                     const typeLabels: Record<string, string> = {
                       charge: "Payment Received",
                       payout: "Payout",
@@ -346,8 +350,13 @@ const BuddyDashboard = () => {
                         </div>
                         <div className="text-right">
                           <p className={`font-semibold ${isPositive ? "text-nature" : "text-destructive"}`}>
-                            {isPositive ? "+" : "-"}RM {transaction.amount}
+                            {isPositive ? "+" : "-"}RM {displayAmount}
                           </p>
+                          {transaction.type === "payout" && (
+                            <p className="text-xs text-muted-foreground">
+                              (Net: RM {transaction.amount})
+                            </p>
+                          )}
                           <p className="text-xs text-muted-foreground">
                             {format(new Date(transaction.createdAt), "MMM d, yyyy")}
                           </p>

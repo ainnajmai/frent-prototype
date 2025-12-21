@@ -75,6 +75,8 @@ const Payment = () => {
         end_time: bookingData.end_time,
         total_price: parseFloat(totalAmount),
         selected_addons: bookingData.selected_addons || [],
+        pax_count: bookingData.pax_count || 1,
+        addon_quantities: bookingData.addon_quantities || {},
         notes: null,
       });
 

@@ -279,52 +279,50 @@ export default function BuddyMessages() {
                         messages.map((msg) => (
                           <div
                             key={msg.id}
-                            className={`flex group ${msg.sender_id === user?.id ? "justify-end" : "justify-start"}`}
+                            className={`flex ${msg.sender_id === user?.id ? "justify-end" : "justify-start"}`}
                           >
-                            <div className="relative">
-                              <div
-                                className={`max-w-[70%] rounded-2xl px-4 py-2 ${
-                                  msg.sender_id === user?.id
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-muted text-foreground"
-                                }`}
-                              >
-                                <p className="text-sm">{msg.content}</p>
-                                <div className={`flex items-center gap-1 mt-1 ${
-                                  msg.sender_id === user?.id ? "justify-end" : ""
-                                }`}>
-                                  <p
-                                    className={`text-xs ${
-                                      msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
-                                    }`}
-                                  >
-                                    {formatMessageTime(msg.created_at)}
-                                  </p>
-                                  {/* Read receipt for sent messages */}
-                                  {msg.sender_id === user?.id && (
-                                    <span className={`text-xs ${msg.is_read ? "text-sky-400" : "text-primary-foreground/50"}`}>
-                                      {msg.is_read ? "✓✓" : "✓"}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              {/* Flag button for received messages */}
-                              {msg.sender_id !== user?.id && (
-                                <button
-                                  onClick={() => {
-                                    setMessageToFlag({
-                                      id: msg.id,
-                                      content: msg.content,
-                                      senderName: selectedRoom?.otherUserName || "User",
-                                    });
-                                    setFlagDialogOpen(true);
-                                  }}
-                                  className="absolute -right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-destructive/10"
-                                  title="Flag message"
+                            <div 
+                              className={`group relative max-w-[70%] rounded-2xl px-4 py-2 ${
+                                msg.sender_id === user?.id
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-muted text-foreground"
+                              }`}
+                            >
+                              <p className="text-sm">{msg.content}</p>
+                              <div className={`flex items-center gap-1 mt-1 ${
+                                msg.sender_id === user?.id ? "justify-end" : ""
+                              }`}>
+                                <p
+                                  className={`text-xs ${
+                                    msg.sender_id === user?.id ? "text-primary-foreground/70" : "text-muted-foreground"
+                                  }`}
                                 >
-                                  <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
-                                </button>
-                              )}
+                                  {formatMessageTime(msg.created_at)}
+                                </p>
+                                {/* Read receipt for sent messages */}
+                                {msg.sender_id === user?.id && (
+                                  <span className={`text-xs ${msg.is_read ? "text-sky-400" : "text-primary-foreground/50"}`}>
+                                    {msg.is_read ? "✓✓" : "✓"}
+                                  </span>
+                                )}
+                                {/* Flag button for received messages - inline */}
+                                {msg.sender_id !== user?.id && (
+                                  <button
+                                    onClick={() => {
+                                      setMessageToFlag({
+                                        id: msg.id,
+                                        content: msg.content,
+                                        senderName: selectedRoom?.otherUserName || "User",
+                                      });
+                                      setFlagDialogOpen(true);
+                                    }}
+                                    className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    title="Flag message"
+                                  >
+                                    <AlertTriangle className="w-3 h-3 text-muted-foreground hover:text-destructive" />
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ))

@@ -634,17 +634,31 @@ export const useAdminPlatformEarnings = () => {
         }
       });
 
-      // Recalculate cancellation platform fees (those recorded in transaction_history)
-      const { data: cancellationFees } = await supabase
-        .from('transaction_history')
-        .select('amount, description')
-        .eq('transaction_type', 'platform_fee');
-
+      // Get cancellation fees earned by platform (10% of booking for late cancellations)
+      // These are recorded when tourist cancels within 24 hours - platform gets 10%
+      // Platform earns based on cancellation_fee recorded to buddy (buddy gets 20%, platform gets 10%)
+      // So platform fee = cancellation_fee * 0.5 (half of buddy's share)
       platformFeesFromCancellations = 0;
-      cancellationFees?.forEach((t) => {
-        if (t.description?.toLowerCase().includes('cancellation')) {
-          platformFeesFromCancellations += Number(t.amount);
+      
+      const { data: allTransactions } = await supabase
+        .from('transaction_history')
+        .select('transaction_type, amount, booking_id');
+      
+      // Group by booking to find cancellations where platform earned
+      const bookingCancelMap = new Map<string, number>();
+      allTransactions?.forEach((t) => {
+        if (t.transaction_type === 'cancellation_fee') {
+          // If there's a cancellation fee to buddy, there's also platform fee
+          // Platform fee = (original booking * 0.1), buddy = (original * 0.2)
+          // So platform fee = cancellation_fee * 0.5 (half of buddy's share)
+          const platformShare = Number(t.amount) * 0.5; // 10% when buddy gets 20%
+          bookingCancelMap.set(t.booking_id, platformShare);
         }
+      });
+
+      // Add up platform shares from cancellations
+      bookingCancelMap.forEach((platformShare) => {
+        platformFeesFromCancellations += platformShare;
       });
 
       const totalPlatformEarnings = platformFeesFromBookings + platformFeesFromCancellations;

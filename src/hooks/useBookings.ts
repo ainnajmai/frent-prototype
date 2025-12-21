@@ -209,6 +209,8 @@ export const useCreateBooking = () => {
       end_time: string;
       total_price: number;
       selected_addons?: string[];
+      pax_count?: number;
+      addon_quantities?: Record<string, number>;
       notes?: string;
     }) => {
       if (!user) throw new Error("User not authenticated");
@@ -216,7 +218,16 @@ export const useCreateBooking = () => {
       const { data, error } = await supabase
         .from("bookings")
         .insert({
-          ...booking,
+          buddy_id: booking.buddy_id,
+          experience_id: booking.experience_id,
+          booking_date: booking.booking_date,
+          start_time: booking.start_time,
+          end_time: booking.end_time,
+          total_price: booking.total_price,
+          selected_addons: booking.selected_addons || [],
+          pax_count: booking.pax_count || 1,
+          addon_quantities: booking.addon_quantities || {},
+          notes: booking.notes || null,
           tourist_id: user.id,
         })
         .select()
