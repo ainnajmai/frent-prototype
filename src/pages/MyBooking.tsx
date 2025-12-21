@@ -63,14 +63,6 @@ const MyBooking = () => {
   const processRefund = useProcessRefund();
   const releaseEscrow = useReleaseEscrow();
 
-  if (authLoading || isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
-    );
-  }
-
   // Edit booking states
   const [editingBooking, setEditingBooking] = useState<any | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -102,9 +94,17 @@ const MyBooking = () => {
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [bookingToReport, setBookingToReport] = useState<any | null>(null);
 
-  const pending = bookings.filter((b: any) => b.status === "pending");
-  const ongoing = bookings.filter((b: any) => b.status === "ongoing");
-  const completed = bookings.filter((b: any) => b.status === "completed");
+  const pending = useMemo(() => bookings.filter((b: any) => b.status === "pending"), [bookings]);
+  const ongoing = useMemo(() => bookings.filter((b: any) => b.status === "ongoing"), [bookings]);
+  const completed = useMemo(() => bookings.filter((b: any) => b.status === "completed"), [bookings]);
+
+  if (authLoading || isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
 
   const handleLogout = () => {
     logout();
