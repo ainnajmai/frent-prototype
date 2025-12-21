@@ -1,14 +1,15 @@
 import React from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import StatsCard from '@/components/admin/StatsCard';
-import { useAdminDashboardStats, useAdminActivityLogs } from '@/hooks/useAdminData';
+import { useAdminDashboardStats, useAdminActivityLogs, useAdminPlatformEarnings } from '@/hooks/useAdminData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, Calendar, AlertTriangle, ShieldCheck, FileText } from 'lucide-react';
+import { Users, UserCheck, Calendar, AlertTriangle, ShieldCheck, FileText, DollarSign, TrendingUp, MessageSquare } from 'lucide-react';
 import { format } from 'date-fns';
 
 const AdminDashboard: React.FC = () => {
   const { data: stats, isLoading: statsLoading } = useAdminDashboardStats();
   const { data: recentLogs, isLoading: logsLoading } = useAdminActivityLogs();
+  const { data: earnings, isLoading: earningsLoading } = useAdminPlatformEarnings();
 
   return (
     <AdminLayout>
@@ -18,8 +19,44 @@ const AdminDashboard: React.FC = () => {
           <p className="text-muted-foreground">Overview of platform activity</p>
         </div>
 
+        {/* Platform Earnings Section */}
+        <Card className="bg-gradient-to-br from-nature/10 to-nature/5 border-nature/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <DollarSign className="w-5 h-5 text-nature" />
+              Platform Earnings
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {earningsLoading ? (
+              <div className="flex justify-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-nature"></div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="p-4 rounded-lg bg-background/80">
+                  <p className="text-sm text-muted-foreground">Gross Transaction Volume</p>
+                  <p className="text-2xl font-bold text-foreground">RM {earnings?.totalGrossVolume?.toFixed(2) || '0.00'}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-background/80">
+                  <p className="text-sm text-muted-foreground">Fees from Bookings (10%)</p>
+                  <p className="text-2xl font-bold text-nature">RM {earnings?.platformFeesFromBookings?.toFixed(2) || '0.00'}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-background/80">
+                  <p className="text-sm text-muted-foreground">Fees from Cancellations (10%)</p>
+                  <p className="text-2xl font-bold text-adventure">RM {earnings?.platformFeesFromCancellations?.toFixed(2) || '0.00'}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-nature/20 border border-nature/30">
+                  <p className="text-sm text-nature font-medium">Total Platform Earnings</p>
+                  <p className="text-2xl font-bold text-nature">RM {earnings?.totalPlatformEarnings?.toFixed(2) || '0.00'}</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard
             title="Total Users"
             value={statsLoading ? '...' : stats?.totalUsers || 0}
@@ -52,6 +89,12 @@ const AdminDashboard: React.FC = () => {
             value={statsLoading ? '...' : stats?.pendingVerifications || 0}
             icon={ShieldCheck}
             className={stats?.pendingVerifications ? 'border-blue-200 dark:border-blue-900' : ''}
+          />
+          <StatsCard
+            title="Flagged Chats"
+            value={statsLoading ? '...' : stats?.pendingChatFlags || 0}
+            icon={MessageSquare}
+            className={stats?.pendingChatFlags ? 'border-orange-200 dark:border-orange-900' : ''}
           />
         </div>
 
