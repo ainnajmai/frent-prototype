@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { ImageCropper } from "@/components/ImageCropper";
 import { 
   Camera, Edit, Save, X, Plus, Clock, DollarSign, 
   BadgeCheck, ShieldCheck, AlertCircle, CheckCircle2, 
@@ -132,6 +133,11 @@ export default function BuddyProfile() {
   const [reviewToReply, setReviewToReply] = useState<typeof reviews extends (infer T)[] ? T : never | null>(null);
   const [replyText, setReplyText] = useState("");
 
+  // Image cropping state
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [isUploadingCroppedImage, setIsUploadingCroppedImage] = useState(false);
+
   useEffect(() => {
     if (profile) {
       setEditProfile({
@@ -198,11 +204,32 @@ export default function BuddyProfile() {
       return;
     }
 
+    // Open crop dialog instead of uploading directly
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setImageToCrop(event.target?.result as string);
+      setCropDialogOpen(true);
+    };
+    reader.readAsDataURL(file);
+    
+    // Reset input so same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    setIsUploadingCroppedImage(true);
     try {
+      const file = new File([croppedBlob], "avatar.jpg", { type: "image/jpeg" });
       await uploadAvatar.mutateAsync(file);
       toast.success("Avatar updated successfully!");
+      setCropDialogOpen(false);
+      setImageToCrop(null);
     } catch (error) {
       toast.error("Failed to upload avatar");
+    } finally {
+      setIsUploadingCroppedImage(false);
     }
   };
 
@@ -1265,6 +1292,21 @@ export default function BuddyProfile() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Image Cropper Dialog */}
+      {imageToCrop && (
+        <ImageCropper
+          open={cropDialogOpen}
+          onOpenChange={(open) => {
+            setCropDialogOpen(open);
+            if (!open) setImageToCrop(null);
+          }}
+          imageSrc={imageToCrop}
+          onCropComplete={handleCropComplete}
+          aspectRatio={1}
+          isLoading={isUploadingCroppedImage}
+        />
+      )}
     </div>
   );
 }

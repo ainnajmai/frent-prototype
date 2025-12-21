@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, isToday } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, isToday, isBefore, startOfDay } from "date-fns";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,18 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ChevronLeft, ChevronRight, Clock, Calendar as CalendarIcon, CheckCircle, XCircle, Plus, Trash2, LogOut } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { ChevronLeft, ChevronRight, Clock, Calendar as CalendarIcon, CheckCircle, XCircle, Plus, Trash2, LogOut, CalendarRange } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddySchedule, ScheduledBooking } from "@/hooks/useBuddySchedule";
-import { useMyBlockedDates, useAddBlockedDate, useRemoveBlockedDate } from "@/hooks/useBuddyBlockedDates";
+import { useMyBlockedDates, useAddBlockedDate, useAddBlockedDateRange, useRemoveBlockedDate } from "@/hooks/useBuddyBlockedDates";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export default function BuddySchedule() {
   const navigate = useNavigate();
@@ -23,6 +28,7 @@ export default function BuddySchedule() {
   const { data: bookings, isLoading } = useBuddySchedule();
   const { data: blockedDates = [], isLoading: loadingBlocked } = useMyBlockedDates();
   const addBlockedDate = useAddBlockedDate();
+  const addBlockedDateRange = useAddBlockedDateRange();
   const removeBlockedDate = useRemoveBlockedDate();
 
   if (authLoading) {
@@ -37,6 +43,9 @@ export default function BuddySchedule() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const [blockReason, setBlockReason] = useState("");
+  const [blockMode, setBlockMode] = useState<"single" | "range">("single");
+  const [rangeStartDate, setRangeStartDate] = useState<Date | undefined>(undefined);
+  const [rangeEndDate, setRangeEndDate] = useState<Date | undefined>(undefined);
 
   const handleLogout = () => {
     logout();
@@ -83,6 +92,33 @@ export default function BuddySchedule() {
       setBlockReason("");
     } catch (error: any) {
       toast.error(error.message || "Failed to block date");
+    }
+  };
+
+  const handleBlockDateRange = async () => {
+    if (!rangeStartDate || !rangeEndDate) {
+      toast.error("Please select both start and end dates");
+      return;
+    }
+    
+    if (isBefore(rangeEndDate, rangeStartDate)) {
+      toast.error("End date must be after start date");
+      return;
+    }
+    
+    try {
+      await addBlockedDateRange.mutateAsync({
+        startDate: format(rangeStartDate, "yyyy-MM-dd"),
+        endDate: format(rangeEndDate, "yyyy-MM-dd"),
+        reason: blockReason || undefined,
+      });
+      toast.success("Date range blocked successfully");
+      setBlockDialogOpen(false);
+      setBlockReason("");
+      setRangeStartDate(undefined);
+      setRangeEndDate(undefined);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to block date range");
     }
   };
 
@@ -282,40 +318,128 @@ export default function BuddySchedule() {
                         : "Select a date"}
                     </span>
                     {selectedDate && !selectedDateBlocked && (
-                      <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
+                      <Dialog open={blockDialogOpen} onOpenChange={(open) => {
+                        setBlockDialogOpen(open);
+                        if (!open) {
+                          setBlockMode("single");
+                          setRangeStartDate(undefined);
+                          setRangeEndDate(undefined);
+                          setBlockReason("");
+                        }
+                      }}>
                         <DialogTrigger asChild>
                           <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
                             <XCircle className="w-4 h-4 mr-1" />
                             Block
                           </Button>
                         </DialogTrigger>
-                        <DialogContent>
+                        <DialogContent className="sm:max-w-md">
                           <DialogHeader>
-                            <DialogTitle>Block This Date</DialogTitle>
+                            <DialogTitle>Block Dates</DialogTitle>
                           </DialogHeader>
-                          <div className="space-y-4 py-4">
-                            <p className="text-sm text-muted-foreground">
-                              Blocking {selectedDate ? format(selectedDate, "MMMM d, yyyy") : ""} will prevent tourists from booking your services on this day.
-                            </p>
-                            <div className="space-y-2">
-                              <label className="text-sm font-medium">Reason (optional)</label>
-                              <Input
-                                placeholder="e.g., Personal day, Holiday, etc."
-                                value={blockReason}
-                                onChange={(e) => setBlockReason(e.target.value)}
-                              />
-                            </div>
-                          </div>
+                          <Tabs value={blockMode} onValueChange={(v) => setBlockMode(v as "single" | "range")} className="w-full">
+                            <TabsList className="grid w-full grid-cols-2">
+                              <TabsTrigger value="single">Single Date</TabsTrigger>
+                              <TabsTrigger value="range">Date Range</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="single" className="space-y-4 pt-4">
+                              <p className="text-sm text-muted-foreground">
+                                Blocking {selectedDate ? format(selectedDate, "MMMM d, yyyy") : ""} will prevent tourists from booking your services on this day.
+                              </p>
+                              <div className="space-y-2">
+                                <Label>Reason (optional)</Label>
+                                <Input
+                                  placeholder="e.g., Personal day, Holiday, etc."
+                                  value={blockReason}
+                                  onChange={(e) => setBlockReason(e.target.value)}
+                                />
+                              </div>
+                            </TabsContent>
+                            <TabsContent value="range" className="space-y-4 pt-4">
+                              <p className="text-sm text-muted-foreground">
+                                Block a range of dates to prevent bookings during a period.
+                              </p>
+                              <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <Label>Start Date</Label>
+                                  <Popover>
+                                    <PopoverTrigger asChild>
+                                      <Button
+                                        variant="outline"
+                                        className={cn(
+                                          "w-full justify-start text-left font-normal",
+                                          !rangeStartDate && "text-muted-foreground"
+                                        )}
+                                      >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {rangeStartDate ? format(rangeStartDate, "MMM d, yyyy") : "Pick date"}
+                                      </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                      <Calendar
+                                        mode="single"
+                                        selected={rangeStartDate}
+                                        onSelect={setRangeStartDate}
+                                        disabled={(date) => isBefore(date, startOfDay(new Date()))}
+                                        initialFocus
+                                        className={cn("p-3 pointer-events-auto")}
+                                      />
+                                    </PopoverContent>
+                                  </Popover>
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>End Date</Label>
+                                  <Popover>
+                                    <PopoverTrigger asChild>
+                                      <Button
+                                        variant="outline"
+                                        className={cn(
+                                          "w-full justify-start text-left font-normal",
+                                          !rangeEndDate && "text-muted-foreground"
+                                        )}
+                                      >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {rangeEndDate ? format(rangeEndDate, "MMM d, yyyy") : "Pick date"}
+                                      </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                      <Calendar
+                                        mode="single"
+                                        selected={rangeEndDate}
+                                        onSelect={setRangeEndDate}
+                                        disabled={(date) => isBefore(date, rangeStartDate || startOfDay(new Date()))}
+                                        initialFocus
+                                        className={cn("p-3 pointer-events-auto")}
+                                      />
+                                    </PopoverContent>
+                                  </Popover>
+                                </div>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Reason (optional)</Label>
+                                <Input
+                                  placeholder="e.g., Vacation, Training, etc."
+                                  value={blockReason}
+                                  onChange={(e) => setBlockReason(e.target.value)}
+                                />
+                              </div>
+                              {rangeStartDate && rangeEndDate && (
+                                <p className="text-sm text-muted-foreground bg-muted p-2 rounded">
+                                  This will block {Math.ceil((rangeEndDate.getTime() - rangeStartDate.getTime()) / (1000 * 60 * 60 * 24)) + 1} day(s)
+                                </p>
+                              )}
+                            </TabsContent>
+                          </Tabs>
                           <DialogFooter>
                             <Button variant="outline" onClick={() => setBlockDialogOpen(false)}>
                               Cancel
                             </Button>
                             <Button 
                               variant="destructive" 
-                              onClick={handleBlockDate}
-                              disabled={addBlockedDate.isPending}
+                              onClick={blockMode === "single" ? handleBlockDate : handleBlockDateRange}
+                              disabled={blockMode === "single" ? addBlockedDate.isPending : addBlockedDateRange.isPending || !rangeStartDate || !rangeEndDate}
                             >
-                              Block Date
+                              {blockMode === "single" ? "Block Date" : "Block Range"}
                             </Button>
                           </DialogFooter>
                         </DialogContent>

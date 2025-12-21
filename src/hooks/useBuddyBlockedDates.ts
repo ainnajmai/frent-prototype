@@ -98,6 +98,56 @@ export const useAddBlockedDate = () => {
   });
 };
 
+export const useAddBlockedDateRange = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  
+  return useMutation({
+    mutationFn: async ({ startDate, endDate, reason }: { startDate: string; endDate: string; reason?: string }) => {
+      if (!user) throw new Error('Not authenticated');
+      
+      // Get buddy profile id
+      const { data: buddyProfile } = await supabase
+        .from('buddy_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (!buddyProfile) throw new Error('No buddy profile found');
+      
+      // Generate all dates in the range
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      const dates: string[] = [];
+      
+      const current = new Date(start);
+      while (current <= end) {
+        dates.push(current.toISOString().split('T')[0]);
+        current.setDate(current.getDate() + 1);
+      }
+      
+      // Insert all dates
+      const { data, error } = await supabase
+        .from('buddy_blocked_dates')
+        .insert(
+          dates.map(date => ({
+            buddy_id: buddyProfile.id,
+            blocked_date: date,
+            reason: reason || null,
+          }))
+        )
+        .select();
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-blocked-dates'] });
+      queryClient.invalidateQueries({ queryKey: ['buddy-blocked-dates'] });
+    },
+  });
+};
+
 export const useRemoveBlockedDate = () => {
   const queryClient = useQueryClient();
   
