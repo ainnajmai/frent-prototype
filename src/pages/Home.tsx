@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
@@ -11,8 +12,15 @@ import { useAvailableServices } from "@/hooks/useBuddyServices";
 
 const Home = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, logout, activeMode } = useAuth();
+  const { isLoggedIn, logout, activeMode, loading } = useAuth();
   const { data: availableServices, isLoading } = useAvailableServices();
+
+  // Redirect to buddy dashboard if user is in buddy mode
+  useEffect(() => {
+    if (!loading && isLoggedIn && activeMode === "buddy") {
+      navigate("/buddy-dashboard", { replace: true });
+    }
+  }, [loading, isLoggedIn, activeMode, navigate]);
 
   const handleAuthAction = () => {
     if (isLoggedIn) {
@@ -27,9 +35,17 @@ const Home = () => {
     navigate(`/booking?serviceId=${service.service?.id}&buddyId=${service.service?.buddy_id}&experienceId=${service.id}`);
   };
 
-  // If user is in buddy mode, redirect to buddy dashboard
+  // Show loading while auth is initializing
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  // Don't render if we're about to redirect
   if (isLoggedIn && activeMode === "buddy") {
-    navigate("/buddy-dashboard");
     return null;
   }
 
