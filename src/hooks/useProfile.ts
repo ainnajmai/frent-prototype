@@ -81,8 +81,9 @@ export function useUploadAvatar() {
     mutationFn: async (file: File) => {
       if (!user?.id) throw new Error("Not authenticated");
 
-      const fileExt = file.name.split('.').pop();
-      const filePath = `${user.id}/avatar.${fileExt}`;
+      // Add timestamp to filename to bust cache
+      const timestamp = Date.now();
+      const filePath = `${user.id}/avatar_${timestamp}.jpg`;
 
       // Upload file to storage
       const { error: uploadError } = await supabase.storage
@@ -91,20 +92,22 @@ export function useUploadAvatar() {
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
+      // Get public URL with cache-busting query param
       const { data: { publicUrl } } = supabase.storage
         .from('avatars')
         .getPublicUrl(filePath);
 
+      const urlWithCacheBust = `${publicUrl}?t=${timestamp}`;
+
       // Update profile with new avatar URL
       const { error: updateError } = await supabase
         .from("profiles")
-        .update({ avatar_url: publicUrl })
+        .update({ avatar_url: urlWithCacheBust })
         .eq("id", user.id);
 
       if (updateError) throw updateError;
 
-      return publicUrl;
+      return urlWithCacheBust;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile", user?.id] });

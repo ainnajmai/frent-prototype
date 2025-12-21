@@ -13,6 +13,7 @@ import { Camera, LogOut, Save, Edit, X, Mail, Phone, MapPin, FileText, ChevronRi
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
+import { ImageCropper } from "@/components/ImageCropper";
 
 const TouristProfile = () => {
   const navigate = useNavigate();
@@ -22,6 +23,11 @@ const TouristProfile = () => {
   const uploadAvatar = useUploadAvatar();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
+
+  // Image cropping state
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [isUploadingCroppedImage, setIsUploadingCroppedImage] = useState(false);
 
   const [editProfile, setEditProfile] = useState({
     full_name: "",
@@ -97,11 +103,32 @@ const TouristProfile = () => {
       return;
     }
 
+    // Open crop dialog instead of uploading directly
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setImageToCrop(event.target?.result as string);
+      setCropDialogOpen(true);
+    };
+    reader.readAsDataURL(file);
+    
+    // Reset input so same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    setIsUploadingCroppedImage(true);
     try {
+      const file = new File([croppedBlob], "avatar.jpg", { type: "image/jpeg" });
       await uploadAvatar.mutateAsync(file);
       toast.success("Avatar updated successfully!");
+      setCropDialogOpen(false);
+      setImageToCrop(null);
     } catch (error) {
       toast.error("Failed to upload avatar");
+    } finally {
+      setIsUploadingCroppedImage(false);
     }
   };
 
@@ -313,6 +340,21 @@ const TouristProfile = () => {
           )}
         </div>
       </div>
+
+      {/* Image Cropper Dialog */}
+      {imageToCrop && (
+        <ImageCropper
+          open={cropDialogOpen}
+          onOpenChange={(open) => {
+            setCropDialogOpen(open);
+            if (!open) setImageToCrop(null);
+          }}
+          imageSrc={imageToCrop}
+          onCropComplete={handleCropComplete}
+          aspectRatio={1}
+          isLoading={isUploadingCroppedImage}
+        />
+      )}
     </div>
   );
 };

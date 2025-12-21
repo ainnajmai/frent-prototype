@@ -19,11 +19,16 @@ function centerAspectCrop(
   mediaHeight: number,
   aspect: number
 ) {
+  // Use smaller dimension to ensure the crop fits and is truly circular
+  const size = Math.min(mediaWidth, mediaHeight);
+  const percentWidth = (size / mediaWidth) * 100;
+  const percentHeight = (size / mediaHeight) * 100;
+  
   return centerCrop(
     makeAspectCrop(
       {
         unit: "%",
-        width: 90,
+        width: Math.min(percentWidth, 100),
       },
       aspect,
       mediaWidth,
@@ -108,23 +113,25 @@ export function ImageCropper({
         <DialogHeader>
           <DialogTitle>Crop Image</DialogTitle>
         </DialogHeader>
-        <div className="flex justify-center py-4 max-h-[60vh] overflow-auto">
-          <ReactCrop
-            crop={crop}
-            onChange={(_, percentCrop) => setCrop(percentCrop)}
-            onComplete={(c) => setCompletedCrop(c)}
-            aspect={aspectRatio}
-            circularCrop
-            className="max-w-full"
-          >
-            <img
-              ref={imgRef}
-              src={imageSrc}
-              alt="Crop preview"
-              onLoad={onImageLoad}
-              className="max-w-full max-h-[50vh] object-contain"
-            />
-          </ReactCrop>
+        <div className="flex justify-center items-center py-4">
+          <div className="max-h-[60vh] overflow-auto flex justify-center">
+            <ReactCrop
+              crop={crop}
+              onChange={(_, percentCrop) => setCrop(percentCrop)}
+              onComplete={(c) => setCompletedCrop(c)}
+              aspect={aspectRatio}
+              circularCrop
+              className="max-w-full [&_.ReactCrop__crop-selection]:!rounded-full"
+            >
+              <img
+                ref={imgRef}
+                src={imageSrc}
+                alt="Crop preview"
+                onLoad={onImageLoad}
+                className="max-w-full max-h-[50vh] object-contain"
+              />
+            </ReactCrop>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
