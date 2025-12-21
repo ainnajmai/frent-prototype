@@ -2,10 +2,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
-// Platform fee percentage (10%)
+// Platform fee percentage for completed bookings (10%)
 export const PLATFORM_FEE_PERCENT = 0.10;
-// Refund percentage when tourist cancels after acceptance (70%)
-export const POST_ACCEPTANCE_REFUND_PERCENT = 0.70;
+
+// Cancellation fee percentages (when cancelled ≤24 hours before trip)
+export const CANCELLATION_TOTAL_FEE_PERCENT = 0.30; // 30% cancellation fee
+export const CANCELLATION_BUDDY_PERCENT = 0.20; // 20% goes to buddy
+export const CANCELLATION_PLATFORM_PERCENT = 0.10; // 10% goes to platform
+export const REFUND_PERCENT_LATE = 0.70; // 70% refund to tourist (late cancellation)
+export const REFUND_PERCENT_EARLY = 1.0; // 100% refund (early cancellation, >24 hours)
 
 export interface PaymentIntent {
   id: string;
@@ -237,7 +242,7 @@ export const useReleaseEscrow = () => {
   });
 };
 
-// Process refund
+// Process refund with proper cancellation fee split
 export const useProcessRefund = () => {
   const queryClient = useQueryClient();
 
@@ -267,19 +272,24 @@ export const useProcessRefund = () => {
           .from("payment_intents")
           .update({ status: "refunded" })
           .eq("booking_id", bookingId);
-        return { refundAmount: 0, cancellationFee: 0 };
+        return { refundAmount: 0, buddyCancellationFee: 0, platformCancellationFee: 0 };
       }
 
       let refundAmount = 0;
-      let cancellationFee = 0;
+      let buddyCancellationFee = 0;
+      let platformCancellationFee = 0;
       let newStatus: "refunded" | "partially_refunded" = "refunded";
 
       if (refundType === "full") {
+        // Early cancellation (>24 hours before trip) - 100% refund
         refundAmount = paymentIntent.amount;
         newStatus = "refunded";
       } else if (refundType === "partial") {
-        refundAmount = paymentIntent.amount * POST_ACCEPTANCE_REFUND_PERCENT;
-        cancellationFee = paymentIntent.amount - refundAmount; // 30% goes to buddy
+        // Late cancellation (≤24 hours before trip)
+        // 70% refund to tourist, 20% to buddy, 10% to platform
+        refundAmount = paymentIntent.amount * REFUND_PERCENT_LATE;
+        buddyCancellationFee = paymentIntent.amount * CANCELLATION_BUDDY_PERCENT;
+        platformCancellationFee = paymentIntent.amount * CANCELLATION_PLATFORM_PERCENT;
         newStatus = "partially_refunded";
       }
 
@@ -303,23 +313,34 @@ export const useProcessRefund = () => {
           transaction_type: refundType === "full" ? "refund" : "partial_refund",
           amount: refundAmount,
           description: refundType === "full" 
-            ? "Full refund processed" 
-            : `Partial refund (${POST_ACCEPTANCE_REFUND_PERCENT * 100}%) - cancellation after acceptance`,
+            ? "Full refund processed - cancellation more than 24 hours before trip" 
+            : `Partial refund (${REFUND_PERCENT_LATE * 100}%) - cancellation within 24 hours of trip`,
         });
       }
 
-      // Record cancellation fee for buddy (when partial refund, buddy keeps 30%)
-      if (cancellationFee > 0 && buddyUserId) {
+      // Record cancellation fee for buddy (20% of booking)
+      if (buddyCancellationFee > 0 && buddyUserId) {
         await supabase.from("transaction_history").insert({
           booking_id: bookingId,
           user_id: buddyUserId,
           transaction_type: "cancellation_fee",
-          amount: cancellationFee,
-          description: `Cancellation fee received (${(1 - POST_ACCEPTANCE_REFUND_PERCENT) * 100}% of booking)`,
+          amount: buddyCancellationFee,
+          description: `Cancellation fee received (${CANCELLATION_BUDDY_PERCENT * 100}% of booking)`,
         });
       }
 
-      return { refundAmount, cancellationFee, refundType };
+      // Record platform cancellation fee (10% of booking)
+      if (platformCancellationFee > 0) {
+        await supabase.from("transaction_history").insert({
+          booking_id: bookingId,
+          user_id: paymentIntent.tourist_id, // Record under tourist for tracking
+          transaction_type: "platform_fee",
+          amount: platformCancellationFee,
+          description: `Platform cancellation fee (${CANCELLATION_PLATFORM_PERCENT * 100}% of booking)`,
+        });
+      }
+
+      return { refundAmount, buddyCancellationFee, platformCancellationFee, refundType };
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["payment-intent", variables.bookingId] });

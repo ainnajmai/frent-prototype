@@ -274,11 +274,20 @@ const BuddyDashboard = () => {
                       </div>
                       <div>
                         <p className="font-medium text-foreground">{payment.touristName}</p>
-                        <p className="text-sm text-muted-foreground">{payment.experience}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {payment.experience}
+                          {payment.type === "cancellation_fee" && (
+                            <Badge variant="outline" className="ml-2 text-xs text-amber-600 border-amber-500/50">
+                              Cancellation Fee
+                            </Badge>
+                          )}
+                        </p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-semibold text-nature dark:text-nature">+RM {payment.amount}</p>
+                      <p className={`font-semibold ${payment.type === "cancellation_fee" ? "text-amber-600" : "text-nature dark:text-nature"}`}>
+                        +RM {payment.amount}
+                      </p>
                       <p className="text-xs text-muted-foreground">{payment.date}</p>
                     </div>
                   </div>
