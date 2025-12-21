@@ -32,7 +32,7 @@ const formatTimeDisplay = (time: string) => {
 export default function BuddyMessages() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, logout } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { chatRooms, isLoading: loadingChats } = useBookingChats();
@@ -108,19 +108,10 @@ export default function BuddyMessages() {
     return format(new Date(dateString), "MMM d, yyyy");
   };
 
-  if (loadingChats) {
+  if (authLoading || loadingChats) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <PageBanner logoRedirectTo="/buddy-dashboard">
-          <div className="flex items-center justify-between w-full">
-            <span>Messages</span>
-            <ThemeToggle />
-          </div>
-        </PageBanner>
-        <BuddyNavbar />
-        <div className="container mx-auto px-6 py-12 text-center">
-          <p className="text-muted-foreground">Loading messages...</p>
-        </div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }

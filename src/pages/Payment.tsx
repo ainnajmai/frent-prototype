@@ -15,7 +15,15 @@ import { useCreateBooking } from "@/hooks/useBookings";
 const Payment = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
   
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [selectedEwallet, setSelectedEwallet] = useState<string | null>(null);

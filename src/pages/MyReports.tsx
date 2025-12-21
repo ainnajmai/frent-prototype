@@ -72,7 +72,7 @@ const getReportTypeBadge = (type: string) => {
 
 export default function MyReports() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, loading: authLoading } = useAuth();
   const { data: reports = [], isLoading } = useUserReports();
 
   const handleLogout = () => {
@@ -80,19 +80,10 @@ export default function MyReports() {
     navigate("/");
   };
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <PageBanner logoRedirectTo="/">
-          <div className="flex items-center justify-between w-full">
-            <span>My Reports</span>
-            <ThemeToggle />
-          </div>
-        </PageBanner>
-        <TouristNavbar />
-        <div className="container mx-auto px-6 py-12 text-center">
-          <p className="text-muted-foreground">Loading reports...</p>
-        </div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }

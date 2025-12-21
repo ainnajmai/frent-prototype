@@ -17,10 +17,12 @@ import { useBuddyReviews } from "@/hooks/useReviews";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import ReportUserDialog from "@/components/ReportUserDialog";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function ViewBuddyProfile() {
   const { buddyId } = useParams<{ buddyId: string }>();
   const navigate = useNavigate();
+  const { loading: authLoading } = useAuth();
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
 
   // Get buddy profile to find user_id
@@ -43,10 +45,10 @@ export default function ViewBuddyProfile() {
   const { data: services, isLoading: servicesLoading } = useBuddyServices(buddyId);
   const { data: reviews, isLoading: reviewsLoading } = useBuddyReviews(buddyId);
 
-  if (profileLoading || !buddyId) {
+  if (authLoading || profileLoading || !buddyId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading profile...</p>
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }

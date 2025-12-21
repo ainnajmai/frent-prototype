@@ -16,7 +16,7 @@ import { useProfile, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfil
 
 const TouristProfile = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, loading: authLoading } = useAuth();
   const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
@@ -105,10 +105,10 @@ const TouristProfile = () => {
     }
   };
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading profile...</p>
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
