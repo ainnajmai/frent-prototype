@@ -20,17 +20,27 @@ export const useCreateReport = () => {
     mutationFn: async ({ reportedUserId, reportedBookingId, reportType, reason, evidenceUrls }: CreateReportParams) => {
       if (!user) throw new Error('Must be logged in to submit a report');
 
+      const insertData: {
+        reporter_id: string;
+        reported_user_id: string | null;
+        reported_booking_id: string | null;
+        report_type: string;
+        reason: string;
+        evidence: string | null;
+        status: string;
+      } = {
+        reporter_id: user.id,
+        reported_user_id: reportedUserId || null,
+        reported_booking_id: reportedBookingId || null,
+        report_type: reportType,
+        reason,
+        evidence: evidenceUrls && evidenceUrls.length > 0 ? evidenceUrls.join(',') : null,
+        status: 'pending',
+      };
+
       const { data, error } = await supabase
         .from('reports')
-        .insert({
-          reporter_id: user.id,
-          reported_user_id: reportedUserId || null,
-          reported_booking_id: reportedBookingId || null,
-          report_type: reportType,
-          reason,
-          evidence: evidenceUrls?.join(',') || null,
-          status: 'pending',
-        })
+        .insert(insertData)
         .select()
         .single();
 
