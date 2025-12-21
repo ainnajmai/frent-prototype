@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { BuddyNavbar } from "@/components/BuddyNavbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ModeSwitcher } from "@/components/ModeSwitcher";
-import { DollarSign, CheckCircle, Star, TrendingUp, User, LogOut } from "lucide-react";
+import { DollarSign, CheckCircle, Star, TrendingUp, User, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuddyStats, useRecentPayments, useWeeklyRevenue } from "@/hooks/useBuddyStats";
@@ -27,9 +27,10 @@ const chartConfig = {
 const BuddyDashboard = () => {
   const navigate = useNavigate();
   const { logout, activeMode, isLoggedIn } = useAuth();
+  const [weekOffset, setWeekOffset] = useState(0);
   const { data: stats, isLoading: statsLoading } = useBuddyStats();
   const { data: recentPayments, isLoading: paymentsLoading } = useRecentPayments();
-  const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue();
+  const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue(weekOffset);
 
   // Redirect to home if not in buddy mode
   useEffect(() => {
@@ -112,8 +113,29 @@ const BuddyDashboard = () => {
 
           {/* Weekly Revenue Chart */}
           <Card className="shadow-card">
-            <CardHeader>
-              <CardTitle className="text-lg font-heading">Weekly Revenue</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-lg font-heading">
+                Weekly Revenue {weekOffset > 0 && `(${weekOffset} week${weekOffset > 1 ? 's' : ''} ago)`}
+              </CardTitle>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setWeekOffset(prev => prev + 1)}
+                  className="h-8 w-8"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setWeekOffset(prev => Math.max(0, prev - 1))}
+                  disabled={weekOffset === 0}
+                  className="h-8 w-8"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {revenueLoading ? (

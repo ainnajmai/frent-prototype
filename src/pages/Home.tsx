@@ -70,12 +70,14 @@ const Home = () => {
                 <ModeSwitcher />
               </>
             ) : (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={handleAuthAction}
-                className="text-sm font-medium text-primary-foreground hover:text-primary-foreground/80 transition-colors underline"
+                className="text-primary-foreground hover:bg-primary-foreground/20"
               >
                 Login
-              </button>
+              </Button>
             )}
           </div>
         </div>

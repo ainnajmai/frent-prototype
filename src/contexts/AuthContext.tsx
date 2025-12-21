@@ -40,30 +40,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [buddyOnboardingCompleted, setBuddyOnboardingCompleted] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
+    
+    // Failsafe timeout - always clear loading after 3 seconds max
+    const loadingTimeout = setTimeout(() => {
+      if (isMounted) {
+        setLoading(false);
+      }
+    }, 3000);
+    
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (!isMounted) return;
+        
         setSession(session);
         setUser(session?.user ?? null);
+        setLoading(false);
         
         // Defer role fetching with setTimeout to avoid deadlock
         if (session?.user) {
           setTimeout(() => {
-            fetchUserRoles(session.user.id);
+            if (isMounted) {
+              fetchUserRoles(session.user.id);
+            }
           }, 0);
         } else {
           setUserRoles([]);
           setBuddyOnboardingCompleted(false);
         }
-        
-        // Ensure loading is false after auth state changes
-        setLoading(false);
       }
     );
 
     // THEN check for existing session with error handling
     supabase.auth.getSession()
       .then(({ data: { session }, error }) => {
+        if (!isMounted) return;
         if (error) {
           console.error("Error getting session:", error);
         }
@@ -72,15 +84,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (session?.user) {
           fetchUserRoles(session.user.id);
         }
+        setLoading(false);
       })
       .catch((err) => {
+        if (!isMounted) return;
         console.error("Failed to get session:", err);
-      })
-      .finally(() => {
         setLoading(false);
       });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      clearTimeout(loadingTimeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const fetchUserRoles = async (userId: string) => {

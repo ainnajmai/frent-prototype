@@ -143,11 +143,11 @@ export function useRecentPayments() {
   });
 }
 
-export function useWeeklyRevenue() {
+export function useWeeklyRevenue(weekOffset: number = 0) {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: ["weekly-revenue", user?.id],
+    queryKey: ["weekly-revenue", user?.id, weekOffset],
     queryFn: async () => {
       if (!user?.id) return [];
 
@@ -158,12 +158,15 @@ export function useWeeklyRevenue() {
         .eq("user_id", user.id)
         .single();
 
-      // Generate last 7 days with actual dates
+      // Generate 7 days for the selected week
       const today = new Date();
+      const weekStart = new Date(today);
+      weekStart.setDate(weekStart.getDate() - (weekOffset * 7));
+      
       const last7Days: { day: string; date: string; revenue: number }[] = [];
       
       for (let i = 6; i >= 0; i--) {
-        const date = new Date(today);
+        const date = new Date(weekStart);
         date.setDate(date.getDate() - i);
         const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
         const dateStr = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -178,8 +181,9 @@ export function useWeeklyRevenue() {
         return last7Days;
       }
 
-      // Get bookings from the last 7 days
-      const weekAgo = new Date();
+      // Get date range for the week
+      const weekEnd = new Date(weekStart);
+      const weekAgo = new Date(weekStart);
       weekAgo.setDate(weekAgo.getDate() - 7);
 
       const { data: bookings, error: bookingsError } = await supabase
@@ -187,7 +191,8 @@ export function useWeeklyRevenue() {
         .select("total_price, booking_date")
         .eq("buddy_id", buddyProfile.id)
         .eq("status", "completed")
-        .gte("booking_date", weekAgo.toISOString().split("T")[0]);
+        .gte("booking_date", weekAgo.toISOString().split("T")[0])
+        .lte("booking_date", weekEnd.toISOString().split("T")[0]);
 
       if (bookingsError) throw bookingsError;
 
