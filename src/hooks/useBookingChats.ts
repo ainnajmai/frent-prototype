@@ -10,6 +10,7 @@ export interface BookingChatRoom {
   startTime: string;
   endTime: string;
   status: 'pending' | 'ongoing' | 'completed' | 'cancelled';
+  completedAt: string | null;
   otherUserId: string;
   otherUserName: string;
   otherUserAvatar: string | null;
@@ -42,15 +43,15 @@ export const isChatEnabled = (status: string): boolean => {
 };
 
 // Check if chat is fully active (can send messages)
-export const canSendChatMessage = (status: string, updatedAt?: string): boolean => {
+export const canSendChatMessage = (status: string, completedAt?: string | null): boolean => {
   // Only allow messaging when trip is ongoing
   if (status === 'ongoing') return true;
   
   // For completed bookings, allow messaging for 12 hours after completion
-  if (status === 'completed' && updatedAt) {
-    const completedAt = new Date(updatedAt);
+  if (status === 'completed' && completedAt) {
+    const completionTime = new Date(completedAt);
     const now = new Date();
-    const hoursDiff = (now.getTime() - completedAt.getTime()) / (1000 * 60 * 60);
+    const hoursDiff = (now.getTime() - completionTime.getTime()) / (1000 * 60 * 60);
     return hoursDiff <= 12;
   }
   
@@ -100,7 +101,7 @@ export const useBookingChats = () => {
           start_time,
           end_time,
           status,
-          updated_at,
+          completed_at,
           tourist_id,
           experiences (name)
         `)
@@ -116,7 +117,7 @@ export const useBookingChats = () => {
           start_time,
           end_time,
           status,
-          updated_at,
+          completed_at,
           buddy_id,
           experiences (name),
           buddy_profiles!bookings_buddy_id_fkey (
@@ -172,6 +173,7 @@ export const useBookingChats = () => {
         startTime: booking.start_time,
         endTime: booking.end_time,
         status: booking.status as BookingChatRoom['status'],
+        completedAt: (booking as any).completed_at || null,
         otherUserId,
         otherUserName: profile?.full_name || 'Unknown User',
         otherUserAvatar: profile?.avatar_url || null,
