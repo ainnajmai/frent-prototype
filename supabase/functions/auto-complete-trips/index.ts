@@ -18,9 +18,13 @@ Deno.serve(async (req) => {
 
     console.log("Starting auto-complete trips job...");
 
-    // Get current timestamp
+    // Get current timestamp in Sabah, Malaysia timezone (UTC+8)
     const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const sabahOffset = 8 * 60 * 60 * 1000; // 8 hours in milliseconds
+    const sabahNow = new Date(now.getTime() + sabahOffset);
+    
+    console.log(`Current UTC time: ${now.toISOString()}`);
+    console.log(`Current Sabah time: ${sabahNow.toISOString()}`);
 
     // Find ongoing bookings where end time was more than 24 hours ago
     const { data: bookingsToComplete, error: fetchError } = await supabase
@@ -47,11 +51,16 @@ Deno.serve(async (req) => {
     const completedBookings: string[] = [];
 
     for (const booking of bookingsToComplete || []) {
-      // Parse the end datetime
-      const endDateTime = new Date(`${booking.booking_date}T${booking.end_time}`);
-      const hoursSinceEnd = (now.getTime() - endDateTime.getTime()) / (1000 * 60 * 60);
+      // Parse the end datetime - booking dates and times are stored in Sabah timezone
+      // So we need to compare with Sabah time
+      const endDateTimeStr = `${booking.booking_date}T${booking.end_time}`;
+      const endDateTime = new Date(endDateTimeStr);
+      
+      // Calculate hours since end in Sabah timezone
+      // The booking time is already in Sabah local time, so we add UTC offset to current time
+      const hoursSinceEnd = (now.getTime() + sabahOffset - endDateTime.getTime()) / (1000 * 60 * 60);
 
-      console.log(`Booking ${booking.id}: End time was ${hoursSinceEnd.toFixed(2)} hours ago`);
+      console.log(`Booking ${booking.id}: End datetime (Sabah): ${endDateTimeStr}, Hours since end: ${hoursSinceEnd.toFixed(2)}`);
 
       // If more than 24 hours have passed since the trip ended
       if (hoursSinceEnd >= 24) {
