@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus, CheckCircle, Shield, Loader2, Flag, Info } from "lucide-react";
+import { LogOut, Star, Calendar as CalendarIcon, Clock, X, Edit, CalendarDays, MessageSquare, Save, Plus, CheckCircle, Shield, Loader2, Flag, Info, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
@@ -498,18 +498,27 @@ const MyBooking = () => {
                       <Clock className="w-4 h-4" />
                       {formatTimeDisplay(booking.start_time)} – {formatTimeDisplay(booking.end_time)}
                     </span>
+                    {booking.pax_count && booking.pax_count > 1 && (
+                      <span className="flex items-center gap-1">
+                        <Users className="w-4 h-4" />
+                        {booking.pax_count} pax
+                      </span>
+                    )}
                   </div>
                   
                   {/* Show Add-ons */}
                   {booking.addons && booking.addons.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-3">
                       <span className="text-sm text-muted-foreground">Add-ons:</span>
-                      {booking.addons.map((addon: any) => (
-                        <Badge key={addon.id} variant="secondary" className="text-xs">
-                          <Plus className="w-3 h-3 mr-1" />
-                          {addon.name} (+RM {addon.price})
-                        </Badge>
-                      ))}
+                      {booking.addons.map((addon: any) => {
+                        const addonQty = booking.addon_quantities?.[addon.id] || 1;
+                        return (
+                          <Badge key={addon.id} variant="secondary" className="text-xs">
+                            <Plus className="w-3 h-3 mr-1" />
+                            {addon.name}{addonQty > 1 ? ` x${addonQty}` : ""} (+RM {addon.price * addonQty})
+                          </Badge>
+                        );
+                      })}
                     </div>
                   )}
 
