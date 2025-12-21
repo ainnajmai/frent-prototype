@@ -201,32 +201,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = async () => {
-    try {
-      // Clear localStorage first
-      localStorage.removeItem("activeMode");
-      
-      // Sign out from Supabase - this will trigger onAuthStateChange
-      const { error } = await supabase.auth.signOut();
-      
-      if (error) {
-        console.error("Error signing out:", error);
+    // Clear all state immediately
+    setUserRoles([]);
+    setUser(null);
+    setSession(null);
+    setBuddyOnboardingCompleted(false);
+    setActiveMode("tourist");
+    
+    // Clear all localStorage items related to the app
+    localStorage.removeItem("activeMode");
+    
+    // Clear Supabase's internal auth storage
+    const supabaseAuthKey = `sb-${import.meta.env.VITE_SUPABASE_PROJECT_ID}-auth-token`;
+    localStorage.removeItem(supabaseAuthKey);
+    
+    // Also clear any other potential supabase keys
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('sb-') || key.startsWith('supabase')) {
+        localStorage.removeItem(key);
       }
-      
-      // Clear local state after signOut completes
-      setUserRoles([]);
-      setUser(null);
-      setSession(null);
-      setBuddyOnboardingCompleted(false);
-      setActiveMode("tourist");
+    });
+    
+    try {
+      // Sign out from Supabase
+      await supabase.auth.signOut({ scope: 'global' });
     } catch (error) {
       console.error("Error signing out:", error);
-      // Still clear state even if signOut fails
-      setUserRoles([]);
-      setUser(null);
-      setSession(null);
-      setBuddyOnboardingCompleted(false);
-      setActiveMode("tourist");
-      localStorage.removeItem("activeMode");
     }
   };
 
