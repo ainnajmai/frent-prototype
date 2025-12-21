@@ -16,6 +16,7 @@ export interface RecentPayment {
   amount: number;
   date: string;
   experience: string;
+  type: "payout" | "cancellation_fee";
 }
 
 export function useBuddyStats() {
@@ -83,40 +84,38 @@ export function useRecentPayments() {
 
       if (profileError || !buddyProfile) return [];
 
-      // Get completed bookings
-      const { data: bookings, error: bookingsError } = await supabase
-        .from("bookings")
-        .select("id, total_price, created_at, experience_id, tourist_id")
-        .eq("buddy_id", buddyProfile.id)
-        .eq("status", "completed")
+      // Get recent transactions for buddy (payouts and cancellation fees)
+      const { data: transactions, error: transError } = await supabase
+        .from("transaction_history")
+        .select("*, bookings!inner(tourist_id, experience_id)")
+        .eq("user_id", user.id)
+        .in("transaction_type", ["payout", "cancellation_fee"])
         .order("created_at", { ascending: false })
-        .limit(5);
+        .limit(10);
 
-      if (bookingsError) throw bookingsError;
-      if (!bookings || bookings.length === 0) return [];
+      if (transError) throw transError;
+      if (!transactions || transactions.length === 0) return [];
+
+      // Get unique tourist and experience IDs
+      const touristIds = [...new Set(transactions.map((t) => t.bookings?.tourist_id).filter(Boolean))];
+      const experienceIds = [...new Set(transactions.map((t) => t.bookings?.experience_id).filter(Boolean))];
 
       // Get tourist profiles
-      const touristIds = bookings.map((b) => b.tourist_id);
-      const { data: profiles, error: profilesError } = await supabase
+      const { data: profiles } = await supabase
         .from("profiles")
         .select("id, full_name, avatar_url")
         .in("id", touristIds);
 
-      if (profilesError) throw profilesError;
-
       // Get experiences
-      const experienceIds = bookings.map((b) => b.experience_id);
-      const { data: experiences, error: expError } = await supabase
+      const { data: experiences } = await supabase
         .from("experiences")
         .select("id, name")
         .in("id", experienceIds);
 
-      if (expError) throw expError;
-
-      return bookings.map((booking) => {
-        const profile = profiles?.find((p) => p.id === booking.tourist_id);
-        const experience = experiences?.find((e) => e.id === booking.experience_id);
-        const date = new Date(booking.created_at);
+      return transactions.map((transaction) => {
+        const profile = profiles?.find((p) => p.id === transaction.bookings?.tourist_id);
+        const experience = experiences?.find((e) => e.id === transaction.bookings?.experience_id);
+        const date = new Date(transaction.created_at);
         const now = new Date();
         const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
         
@@ -130,12 +129,13 @@ export function useRecentPayments() {
         }
 
         return {
-          id: booking.id,
+          id: transaction.id,
           touristName: profile?.full_name || "Unknown",
           touristAvatar: profile?.avatar_url || null,
-          amount: Number(booking.total_price),
+          amount: Number(transaction.amount),
           date: dateStr,
-          experience: experience?.name || "Unknown Experience",
+          experience: experience?.name || "Booking",
+          type: transaction.transaction_type as "payout" | "cancellation_fee",
         } as RecentPayment;
       });
     },

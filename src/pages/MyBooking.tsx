@@ -23,7 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { useTouristBookings, useUpdateBookingStatus, useUpdateBooking } from "@/hooks/useBookings";
 import { useCreateReview, useUpdateReview } from "@/hooks/useReviews";
-import { useProcessRefund, useReleaseEscrow, POST_ACCEPTANCE_REFUND_PERCENT } from "@/hooks/usePayments";
+import { useProcessRefund, useReleaseEscrow, REFUND_PERCENT_LATE, CANCELLATION_BUDDY_PERCENT, CANCELLATION_PLATFORM_PERCENT } from "@/hooks/usePayments";
 import { supabase } from "@/integrations/supabase/client";
 import { ReportUserDialog } from "@/components/ReportUserDialog";
 
@@ -161,16 +161,27 @@ const MyBooking = () => {
     setCancelOngoingDialog(true);
   };
 
-  // Cancel ongoing booking - partial refund (70%)
+  // Check if cancellation is within 24 hours of trip
+  const isLateCancellation = (booking: any): boolean => {
+    const tripDateTime = new Date(`${booking.booking_date}T${booking.start_time}`);
+    const now = new Date();
+    const hoursUntilTrip = (tripDateTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+    return hoursUntilTrip <= 24;
+  };
+
+  // Cancel ongoing booking - check 24-hour rule for refund type
   const confirmCancelOngoing = async () => {
     if (bookingToCancel && user) {
       setProcessingBookingId(bookingToCancel.id);
       try {
-        // Process partial refund (70% back to tourist, 30% to buddy as cancellation fee)
         const buddyUserId = bookingToCancel.buddy_profile?.user_id;
+        const isLate = isLateCancellation(bookingToCancel);
+        
+        // If late cancellation (≤24 hours): 70% refund, 20% buddy, 10% platform
+        // If early cancellation (>24 hours): 100% refund, no fees
         await processRefund.mutateAsync({ 
           bookingId: bookingToCancel.id, 
-          refundType: "partial",
+          refundType: isLate ? "partial" : "full",
           buddyUserId: buddyUserId,
         });
         
@@ -182,14 +193,21 @@ const MyBooking = () => {
         // Notify buddy about cancellation
         if (buddyUserId) {
           const experienceName = bookingToCancel.experience?.name || "the trip";
+          const refundMessage = isLate 
+            ? `A ${REFUND_PERCENT_LATE * 100}% refund has been processed. You will receive a ${CANCELLATION_BUDDY_PERCENT * 100}% cancellation fee.`
+            : "A full refund has been processed (cancelled more than 24 hours before trip).";
           await supabase.from("messages").insert({
             sender_id: user.id,
             receiver_id: buddyUserId,
-            content: `I've cancelled my trip for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. A ${POST_ACCEPTANCE_REFUND_PERCENT * 100}% refund has been processed.`,
+            content: `I've cancelled my trip for "${experienceName}" on ${format(new Date(bookingToCancel.booking_date), "MMM d, yyyy")}. ${refundMessage}`,
             booking_id: bookingToCancel.id,
           });
         }
-        toast.success(`Trip cancelled. ${POST_ACCEPTANCE_REFUND_PERCENT * 100}% refund processed.`);
+        
+        const successMessage = isLate 
+          ? `Trip cancelled. ${REFUND_PERCENT_LATE * 100}% refund processed.`
+          : "Trip cancelled. Full refund processed.";
+        toast.success(successMessage);
         refetch();
       } catch (error) {
         console.error("Cancel error:", error);
@@ -795,11 +813,24 @@ const MyBooking = () => {
                   </div>
                 </div>
                 <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 text-sm">
-                  <p className="font-medium text-destructive mb-1">Cancellation Fee Applies</p>
-                  <p className="text-muted-foreground">
-                    Since this booking was already confirmed, you'll receive a {POST_ACCEPTANCE_REFUND_PERCENT * 100}% refund 
-                    (RM {(bookingToCancel.total_price * POST_ACCEPTANCE_REFUND_PERCENT).toFixed(2)} of RM {bookingToCancel.total_price}).
-                  </p>
+                  {bookingToCancel && isLateCancellation(bookingToCancel) ? (
+                    <>
+                      <p className="font-medium text-destructive mb-1">Cancellation Fee Applies (within 24 hours)</p>
+                      <p className="text-muted-foreground">
+                        You'll receive a {REFUND_PERCENT_LATE * 100}% refund 
+                        (RM {(bookingToCancel.total_price * REFUND_PERCENT_LATE).toFixed(2)} of RM {bookingToCancel.total_price}).
+                        The buddy will receive {CANCELLATION_BUDDY_PERCENT * 100}% and platform receives {CANCELLATION_PLATFORM_PERCENT * 100}%.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-medium text-nature mb-1">Full Refund Available</p>
+                      <p className="text-muted-foreground">
+                        Since you're cancelling more than 24 hours before the trip, you'll receive a full refund
+                        (RM {bookingToCancel?.total_price?.toFixed(2)}).
+                      </p>
+                    </>
+                  )}
                 </div>
               </>
             )}
