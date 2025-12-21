@@ -202,13 +202,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     try {
+      // Clear localStorage first
+      localStorage.removeItem("activeMode");
+      
+      // Sign out from Supabase - this will trigger onAuthStateChange
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        console.error("Error signing out:", error);
+      }
+      
+      // Clear local state after signOut completes
       setUserRoles([]);
       setUser(null);
       setSession(null);
       setBuddyOnboardingCompleted(false);
-      await supabase.auth.signOut();
+      setActiveMode("tourist");
     } catch (error) {
       console.error("Error signing out:", error);
+      // Still clear state even if signOut fails
+      setUserRoles([]);
+      setUser(null);
+      setSession(null);
+      setBuddyOnboardingCompleted(false);
+      setActiveMode("tourist");
+      localStorage.removeItem("activeMode");
     }
   };
 
