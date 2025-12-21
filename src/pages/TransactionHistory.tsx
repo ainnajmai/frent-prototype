@@ -57,7 +57,7 @@ interface PaymentIntent {
 
 const TransactionHistory = () => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
 
   // Fetch transaction history
   const { data: transactions = [], isLoading: loadingTransactions } = useQuery({
@@ -224,7 +224,7 @@ const TransactionHistory = () => {
 
   const isLoading = loadingTransactions || loadingPayments;
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <PageBanner showLogo={false}>

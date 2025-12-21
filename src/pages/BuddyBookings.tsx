@@ -36,7 +36,7 @@ type TabType = "pending" | "ongoing" | "completed";
 
 export default function BuddyBookings() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const { data: bookings = [], isLoading, refetch } = useBuddyBookings();
   const updateBookingStatus = useUpdateBookingStatus();
   const chargeAndCreateEscrow = useChargeAndCreateEscrow();
@@ -318,19 +318,10 @@ export default function BuddyBookings() {
     );
   };
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <PageBanner logoRedirectTo="/buddy-dashboard">
-          <div className="flex items-center justify-between w-full">
-            <span>My Bookings</span>
-            <ThemeToggle />
-          </div>
-        </PageBanner>
-        <BuddyNavbar />
-        <div className="container mx-auto px-6 py-12 text-center">
-          <p className="text-muted-foreground">Loading bookings...</p>
-        </div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }

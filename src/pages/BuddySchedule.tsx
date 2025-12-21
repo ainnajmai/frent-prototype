@@ -19,11 +19,19 @@ import { toast } from "sonner";
 
 export default function BuddySchedule() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, loading: authLoading } = useAuth();
   const { data: bookings, isLoading } = useBuddySchedule();
   const { data: blockedDates = [], isLoading: loadingBlocked } = useMyBlockedDates();
   const addBlockedDate = useAddBlockedDate();
   const removeBlockedDate = useRemoveBlockedDate();
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
   
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);

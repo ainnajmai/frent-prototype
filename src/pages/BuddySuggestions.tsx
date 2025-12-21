@@ -102,12 +102,20 @@ const getTrendBadge = (trend: string) => {
 
 export default function BuddySuggestions() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, loading: authLoading } = useAuth();
 
   const handleLogout = () => {
     logout();
     navigate("/");
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

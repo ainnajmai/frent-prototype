@@ -25,9 +25,17 @@ const Booking = () => {
   const [searchParams] = useSearchParams();
   const serviceId = searchParams.get("serviceId");
   const buddyId = searchParams.get("buddyId");
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, loading: authLoading } = useAuth();
 
   const { data: service, isLoading } = useServiceById(serviceId);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
 
   // Check if user is trying to book their own experience
   const isOwnExperience = useMemo(() => {

@@ -54,7 +54,7 @@ const defaultEndTimeSlots = [
 
 const MyBooking = () => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, loading: authLoading } = useAuth();
   const { data: bookings = [], isLoading, refetch } = useTouristBookings();
   const updateBookingStatus = useUpdateBookingStatus();
   const updateBooking = useUpdateBooking();
@@ -62,6 +62,14 @@ const MyBooking = () => {
   const updateReview = useUpdateReview();
   const processRefund = useProcessRefund();
   const releaseEscrow = useReleaseEscrow();
+
+  if (authLoading || isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
 
   // Edit booking states
   const [editingBooking, setEditingBooking] = useState<any | null>(null);
