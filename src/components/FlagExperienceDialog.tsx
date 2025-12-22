@@ -55,11 +55,20 @@ export default function FlagExperienceDialog({
     setIsSubmitting(true);
 
     try {
-      // Create a report for the experience
+      // Create a report for the experience - use the selected reason as report_type
+      // Map experience flag reasons to valid report_type values
+      const reportTypeMap: Record<string, string> = {
+        inappropriate_content: "inappropriate_behavior",
+        misleading_info: "other",
+        scam: "scam",
+        safety_concern: "other",
+        other: "other",
+      };
+      
       const { error } = await supabase.from("reports").insert({
         reporter_id: user.id,
-        report_type: "experience",
-        reason: `${FLAG_REASONS.find(r => r.value === reason)?.label}: ${details}`.trim(),
+        report_type: reportTypeMap[reason] || "other",
+        reason: `[Experience: ${experienceName}] ${FLAG_REASONS.find(r => r.value === reason)?.label}: ${details}`.trim(),
         evidence: experienceId,
         status: "pending",
       });
