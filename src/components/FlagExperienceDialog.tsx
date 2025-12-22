@@ -68,8 +68,7 @@ export default function FlagExperienceDialog({
       const { error } = await supabase.from("reports").insert({
         reporter_id: user.id,
         report_type: reportTypeMap[reason] || "other",
-        reason: `[Experience: ${experienceName}] ${FLAG_REASONS.find(r => r.value === reason)?.label}: ${details}`.trim(),
-        evidence: experienceId,
+        reason: `[Experience ID: ${experienceId}] [Experience: ${experienceName}] ${FLAG_REASONS.find(r => r.value === reason)?.label}: ${details}`.trim(),
         status: "pending",
       });
 
