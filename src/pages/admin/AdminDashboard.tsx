@@ -1,15 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AdminLayout from '@/components/admin/AdminLayout';
 import StatsCard from '@/components/admin/StatsCard';
 import { useAdminDashboardStats, useAdminActivityLogs, useAdminPlatformEarnings } from '@/hooks/useAdminData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, Calendar, AlertTriangle, ShieldCheck, FileText, DollarSign, TrendingUp, MessageSquare } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Users, UserCheck, Calendar, AlertTriangle, ShieldCheck, FileText, DollarSign, TrendingUp, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
 import { format } from 'date-fns';
 
 const AdminDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const { data: stats, isLoading: statsLoading } = useAdminDashboardStats();
   const { data: recentLogs, isLoading: logsLoading } = useAdminActivityLogs();
   const { data: earnings, isLoading: earningsLoading } = useAdminPlatformEarnings();
+  const [showAllLogs, setShowAllLogs] = useState(false);
+
+  const displayedLogs = showAllLogs ? recentLogs : recentLogs?.slice(0, 5);
 
   return (
     <AdminLayout>
@@ -100,7 +106,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* Recent Activity */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <FileText className="w-5 h-5" />
               Recent Admin Activity
@@ -113,7 +119,7 @@ const AdminDashboard: React.FC = () => {
               </div>
             ) : recentLogs && recentLogs.length > 0 ? (
               <div className="space-y-3">
-                {recentLogs.slice(0, 10).map((log) => (
+                {displayedLogs?.map((log) => (
                   <div
                     key={log.id}
                     className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
@@ -129,6 +135,25 @@ const AdminDashboard: React.FC = () => {
                     </p>
                   </div>
                 ))}
+                {recentLogs.length > 5 && (
+                  <Button
+                    variant="ghost"
+                    className="w-full mt-2"
+                    onClick={() => setShowAllLogs(!showAllLogs)}
+                  >
+                    {showAllLogs ? (
+                      <>
+                        <ChevronUp className="w-4 h-4 mr-2" />
+                        Show Less
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="w-4 h-4 mr-2" />
+                        Show All ({recentLogs.length} logs)
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             ) : (
               <p className="text-center py-8 text-muted-foreground">No recent activity</p>

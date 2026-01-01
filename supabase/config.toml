@@ -2,3 +2,9 @@ project_id = "ylztjvedrhprhqafgudi"
 
 [functions.auto-complete-trips]
 verify_jwt = false
+
+[functions.auto-cancel-pending]
+verify_jwt = false
+
+[functions.send-push-notification]
+verify_jwt = false

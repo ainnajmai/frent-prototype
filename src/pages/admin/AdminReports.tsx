@@ -39,6 +39,7 @@ interface ReportRow {
   created_at: string;
   reporter_id: string;
   reported_user_id: string | null;
+  derived_reported_user_id?: string | null;
   reporterProfile?: { full_name: string | null; email: string | null } | null;
   reportedUserProfile?: { full_name: string | null; email: string | null } | null;
 }
@@ -114,25 +115,26 @@ const AdminReports: React.FC = () => {
   };
 
   const handleWarnUser = async () => {
-    if (!selectedReport?.reported_user_id || !adminUser || !warningReason.trim()) return;
+    const targetUserId = selectedReport?.derived_reported_user_id || selectedReport?.reported_user_id;
+    if (!targetUserId || !adminUser || !warningReason.trim()) return;
 
     try {
       await createUserWarning.mutateAsync({
-        userId: selectedReport.reported_user_id,
+        userId: targetUserId,
         issuedBy: adminUser.id,
         reason: warningReason.trim(),
         severity: 'warning',
       });
 
       await updateReportStatus.mutateAsync({
-        reportId: selectedReport.id,
+        reportId: selectedReport!.id,
         status: 'resolved',
         resolutionNotes: `User warned: ${warningReason}`,
         resolvedBy: adminUser.id,
       });
 
-      await logAdminActivity('Warn User', 'user', selectedReport.reported_user_id, {
-        reportId: selectedReport.id,
+      await logAdminActivity('Warn User', 'user', targetUserId, {
+        reportId: selectedReport!.id,
         reason: warningReason,
       });
 
@@ -144,21 +146,22 @@ const AdminReports: React.FC = () => {
   };
 
   const handleSuspendUser = async () => {
-    if (!selectedReport?.reported_user_id || !adminUser || !warningReason.trim()) return;
+    const targetUserId = selectedReport?.derived_reported_user_id || selectedReport?.reported_user_id;
+    if (!targetUserId || !adminUser || !warningReason.trim()) return;
 
     const suspensionUntil = new Date();
     suspensionUntil.setDate(suspensionUntil.getDate() + parseInt(suspensionDays));
 
     try {
       await updateUserSuspension.mutateAsync({
-        userId: selectedReport.reported_user_id,
+        userId: targetUserId,
         isSuspended: true,
         suspensionReason: warningReason.trim(),
         suspensionUntil: suspensionUntil.toISOString(),
       });
 
       await createUserWarning.mutateAsync({
-        userId: selectedReport.reported_user_id,
+        userId: targetUserId,
         issuedBy: adminUser.id,
         reason: warningReason.trim(),
         severity: 'temporary_suspension',
@@ -166,14 +169,14 @@ const AdminReports: React.FC = () => {
       });
 
       await updateReportStatus.mutateAsync({
-        reportId: selectedReport.id,
+        reportId: selectedReport!.id,
         status: 'resolved',
         resolutionNotes: `User suspended for ${suspensionDays} days: ${warningReason}`,
         resolvedBy: adminUser.id,
       });
 
-      await logAdminActivity('Suspend User', 'user', selectedReport.reported_user_id, {
-        reportId: selectedReport.id,
+      await logAdminActivity('Suspend User', 'user', targetUserId, {
+        reportId: selectedReport!.id,
         reason: warningReason,
         suspensionDays: parseInt(suspensionDays),
       });
@@ -186,31 +189,32 @@ const AdminReports: React.FC = () => {
   };
 
   const handleBanUser = async () => {
-    if (!selectedReport?.reported_user_id || !adminUser || !warningReason.trim()) return;
+    const targetUserId = selectedReport?.derived_reported_user_id || selectedReport?.reported_user_id;
+    if (!targetUserId || !adminUser || !warningReason.trim()) return;
 
     try {
       await updateUserSuspension.mutateAsync({
-        userId: selectedReport.reported_user_id,
+        userId: targetUserId,
         isSuspended: true,
         suspensionReason: `PERMANENT BAN: ${warningReason.trim()}`,
       });
 
       await createUserWarning.mutateAsync({
-        userId: selectedReport.reported_user_id,
+        userId: targetUserId,
         issuedBy: adminUser.id,
         reason: `PERMANENT BAN: ${warningReason.trim()}`,
         severity: 'permanent_ban',
       });
 
       await updateReportStatus.mutateAsync({
-        reportId: selectedReport.id,
+        reportId: selectedReport!.id,
         status: 'resolved',
         resolutionNotes: `User permanently banned: ${warningReason}`,
         resolvedBy: adminUser.id,
       });
 
-      await logAdminActivity('Ban User', 'user', selectedReport.reported_user_id, {
-        reportId: selectedReport.id,
+      await logAdminActivity('Ban User', 'user', targetUserId, {
+        reportId: selectedReport!.id,
         reason: warningReason,
         permanent: true,
       });
@@ -352,7 +356,7 @@ const AdminReports: React.FC = () => {
               </DropdownMenuItem>
             )}
             
-            {row.status !== 'resolved' && row.status !== 'dismissed' && row.reported_user_id && (
+            {row.status !== 'resolved' && row.status !== 'dismissed' && (row.reported_user_id || row.derived_reported_user_id) && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem 

@@ -122,11 +122,34 @@ export const useAdminReports = () => {
 
       if (error) throw error;
 
-      // Fetch reporter and reported user profiles
+      // For experience reports, extract experience ID and find the buddy
+      const experienceReports = data.filter(r => r.reason?.includes('[Experience ID:'));
+      const experienceIds: string[] = [];
+      
+      experienceReports.forEach(r => {
+        const match = r.reason.match(/\[Experience ID: ([a-f0-9-]+)\]/);
+        if (match) experienceIds.push(match[1]);
+      });
+
+      // Get buddy user IDs for experiences
+      let experienceBuddyMap = new Map<string, string>();
+      if (experienceIds.length > 0) {
+        const { data: buddyServices } = await supabase
+          .from('buddy_services')
+          .select('experience_id, buddy_id, buddy_profiles!inner(user_id)')
+          .in('experience_id', experienceIds);
+
+        buddyServices?.forEach((bs: any) => {
+          experienceBuddyMap.set(bs.experience_id, bs.buddy_profiles?.user_id);
+        });
+      }
+
+      // Collect all user IDs including buddy user IDs from experience reports
       const userIds = [...new Set([
         ...data.map(r => r.reporter_id),
         ...data.filter(r => r.reported_user_id).map(r => r.reported_user_id),
-      ])];
+        ...Array.from(experienceBuddyMap.values()),
+      ])].filter(Boolean) as string[];
 
       const { data: profiles } = await supabase
         .from('profiles')
@@ -135,13 +158,26 @@ export const useAdminReports = () => {
 
       const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
 
-      return data.map(report => ({
-        ...report,
-        reporterProfile: profileMap.get(report.reporter_id),
-        reportedUserProfile: report.reported_user_id 
-          ? profileMap.get(report.reported_user_id) 
-          : null,
-      }));
+      return data.map(report => {
+        // For experience reports, get the buddy's user ID
+        let reportedUserId = report.reported_user_id;
+        if (!reportedUserId && report.reason?.includes('[Experience ID:')) {
+          const match = report.reason.match(/\[Experience ID: ([a-f0-9-]+)\]/);
+          if (match) {
+            reportedUserId = experienceBuddyMap.get(match[1]) || null;
+          }
+        }
+
+        return {
+          ...report,
+          reporterProfile: profileMap.get(report.reporter_id),
+          reportedUserProfile: reportedUserId 
+            ? profileMap.get(reportedUserId) 
+            : null,
+          // Store the derived reported_user_id for actions
+          derived_reported_user_id: reportedUserId,
+        };
+      });
     },
   });
 };
@@ -600,65 +636,51 @@ export const useAdminPlatformEarnings = () => {
   return useQuery({
     queryKey: ['admin-platform-earnings'],
     queryFn: async () => {
-      // Get all transaction history for platform fees
-      const { data: transactions, error } = await supabase
-        .from('transaction_history')
-        .select('transaction_type, amount');
+      // Get all completed bookings for gross volume calculation
+      const { data: completedBookings, error: bookingsError } = await supabase
+        .from('bookings')
+        .select('total_price')
+        .in('status', ['completed', 'ongoing']);
 
-      if (error) throw error;
+      if (bookingsError) throw bookingsError;
 
-      let platformFeesFromBookings = 0;
-      let platformFeesFromCancellations = 0;
+      // Calculate gross volume from all completed/ongoing bookings
       let totalGrossVolume = 0;
-
-      // Group transactions - platform fees are recorded under tourist's user_id
-      // We need to identify platform fees from completed bookings vs cancellations
-      transactions?.forEach((t) => {
-        const amount = Number(t.amount);
-        if (t.transaction_type === 'platform_fee') {
-          // Check if description contains "cancellation" to differentiate
-          platformFeesFromCancellations += amount; // We'll refine this below
-        } else if (t.transaction_type === 'charge') {
-          totalGrossVolume += amount;
-        }
+      completedBookings?.forEach(b => {
+        totalGrossVolume += Number(b.total_price);
       });
 
-      // Get escrow transactions for more accurate platform fee calculation from completed bookings
-      const { data: escrowData } = await supabase
+      // Get escrow transactions for platform fees from completed bookings
+      const { data: escrowData, error: escrowError } = await supabase
         .from('escrow_transactions')
         .select('platform_fee, status');
 
+      if (escrowError) throw escrowError;
+
+      let platformFeesFromBookings = 0;
       escrowData?.forEach((e) => {
         if (e.status === 'released') {
           platformFeesFromBookings += Number(e.platform_fee);
         }
       });
 
-      // Get cancellation fees earned by platform (10% of booking for late cancellations)
-      // These are recorded when tourist cancels within 24 hours - platform gets 10%
-      // Platform earns based on cancellation_fee recorded to buddy (buddy gets 20%, platform gets 10%)
-      // So platform fee = cancellation_fee * 0.5 (half of buddy's share)
-      platformFeesFromCancellations = 0;
-      
-      const { data: allTransactions } = await supabase
+      // Get cancellation fees earned by platform
+      // Platform earns 10% from cancellations (buddy gets 20%, platform gets 10%)
+      const { data: cancelTransactions, error: cancelError } = await supabase
         .from('transaction_history')
-        .select('transaction_type, amount, booking_id');
-      
-      // Group by booking to find cancellations where platform earned
-      const bookingCancelMap = new Map<string, number>();
-      allTransactions?.forEach((t) => {
-        if (t.transaction_type === 'cancellation_fee') {
-          // If there's a cancellation fee to buddy, there's also platform fee
-          // Platform fee = (original booking * 0.1), buddy = (original * 0.2)
-          // So platform fee = cancellation_fee * 0.5 (half of buddy's share)
-          const platformShare = Number(t.amount) * 0.5; // 10% when buddy gets 20%
-          bookingCancelMap.set(t.booking_id, platformShare);
-        }
-      });
+        .select('amount, booking_id')
+        .eq('transaction_type', 'cancellation_fee');
 
-      // Add up platform shares from cancellations
-      bookingCancelMap.forEach((platformShare) => {
-        platformFeesFromCancellations += platformShare;
+      if (cancelError) throw cancelError;
+
+      // Platform fee from cancellations = cancellation_fee * 0.5 (buddy gets 20%, platform gets 10% = half of buddy's share)
+      let platformFeesFromCancellations = 0;
+      const processedBookings = new Set<string>();
+      cancelTransactions?.forEach((t) => {
+        if (!processedBookings.has(t.booking_id)) {
+          platformFeesFromCancellations += Number(t.amount) * 0.5;
+          processedBookings.add(t.booking_id);
+        }
       });
 
       const totalPlatformEarnings = platformFeesFromBookings + platformFeesFromCancellations;
