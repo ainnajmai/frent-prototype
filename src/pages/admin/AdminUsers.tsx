@@ -4,6 +4,7 @@ import AdminDataTable from '@/components/admin/AdminDataTable';
 import StatusBadge from '@/components/admin/StatusBadge';
 import { useAdminUsers, useUpdateUserSuspension, useCreateUserWarning, useUpdateChatDisabled, useToggleAdminRole } from '@/hooks/useAdminData';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useSendNotification } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -52,6 +53,7 @@ const AdminUsers: React.FC = () => {
   const updateChatDisabled = useUpdateChatDisabled();
   const toggleAdminRole = useToggleAdminRole();
   const { adminUser, logAdminActivity } = useAdmin();
+  const sendNotification = useSendNotification();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
@@ -88,6 +90,17 @@ const AdminUsers: React.FC = () => {
         selectedUser.id,
         { reason: warningReason }
       );
+
+      // Send notification to the user
+      await sendNotification.mutateAsync({
+        userId: selectedUser.id,
+        title: selectedUser.is_suspended ? 'Account Restored' : 'Account Suspended',
+        message: selectedUser.is_suspended 
+          ? 'Your account has been restored. You can now access all platform features.'
+          : `Your account has been suspended. Reason: ${warningReason || 'Policy violation'}`,
+        type: selectedUser.is_suspended ? 'account_restored' : 'account_suspended',
+        data: { reason: warningReason },
+      });
 
       toast.success(selectedUser.is_suspended ? 'User unsuspended' : 'User suspended');
       setSelectedUser(null);
@@ -126,6 +139,25 @@ const AdminUsers: React.FC = () => {
         selectedUser.id,
         { reason: warningReason, severity: warningSeverity }
       );
+
+      // Send notification to the user
+      const severityTitle = warningSeverity === 'warning' 
+        ? 'Warning Issued' 
+        : warningSeverity === 'temporary_suspension' 
+          ? 'Account Temporarily Suspended' 
+          : 'Account Permanently Banned';
+
+      await sendNotification.mutateAsync({
+        userId: selectedUser.id,
+        title: severityTitle,
+        message: `You have received a ${warningSeverity.replace('_', ' ')}. Reason: ${warningReason}`,
+        type: 'admin_warning',
+        data: { 
+          reason: warningReason, 
+          severity: warningSeverity,
+          suspensionUntil: suspensionUntil || null,
+        },
+      });
 
       toast.success('Warning issued successfully');
       setSelectedUser(null);
