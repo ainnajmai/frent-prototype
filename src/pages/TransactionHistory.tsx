@@ -66,6 +66,8 @@ const TransactionHistory = () => {
   const navigate = useNavigate();
   const { user, logout, loading: authLoading } = useAuth();
   const [viewMode, setViewMode] = useState<ViewMode>("tourist");
+  const [showAllTouristTransactions, setShowAllTouristTransactions] = useState(false);
+  const [showAllBuddyTransactions, setShowAllBuddyTransactions] = useState(false);
 
   // Check if user is a buddy
   const { data: buddyProfile } = useQuery({
@@ -395,11 +397,20 @@ const TransactionHistory = () => {
 
               {/* Tourist Transaction History */}
               <Card className="shadow-card">
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                   <h3 className="text-lg font-semibold flex items-center gap-2">
                     <Receipt className="w-5 h-5" />
                     Charges & Refunds
                   </h3>
+                  {touristTransactions.length > 5 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAllTouristTransactions(!showAllTouristTransactions)}
+                    >
+                      {showAllTouristTransactions ? 'Show Less' : `Show All (${touristTransactions.length})`}
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent>
                   {touristTransactions.length === 0 ? (
@@ -411,43 +422,45 @@ const TransactionHistory = () => {
                       </Button>
                     </div>
                   ) : (
-                    <ScrollArea className="h-[400px]">
-                      <div className="space-y-2">
-                        {touristTransactions.map((transaction) => (
-                          <div
-                            key={transaction.id}
-                            className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`p-2 rounded-lg ${getTransactionColor(transaction.transaction_type, false)}`}>
-                                {getTransactionIcon(transaction.transaction_type)}
+                    <div className={showAllTouristTransactions ? "" : ""}>
+                      <ScrollArea className={showAllTouristTransactions ? "h-[400px]" : "max-h-[350px]"}>
+                        <div className="space-y-2">
+                          {(showAllTouristTransactions ? touristTransactions : touristTransactions.slice(0, 5)).map((transaction) => (
+                            <div
+                              key={transaction.id}
+                              className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className={`p-2 rounded-lg ${getTransactionColor(transaction.transaction_type, false)}`}>
+                                  {getTransactionIcon(transaction.transaction_type)}
+                                </div>
+                                <div>
+                                  <p className="font-medium text-foreground capitalize">
+                                    {transaction.transaction_type.replace("_", " ")}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {transaction.booking?.experience?.name || "Booking"} • {format(new Date(transaction.created_at), "MMM d, yyyy h:mm a")}
+                                  </p>
+                                  {transaction.description && (
+                                    <p className="text-xs text-muted-foreground mt-1">{transaction.description}</p>
+                                  )}
+                                </div>
                               </div>
-                              <div>
-                                <p className="font-medium text-foreground capitalize">
-                                  {transaction.transaction_type.replace("_", " ")}
+                              <div className="text-right">
+                                <p className={`font-bold ${
+                                  transaction.transaction_type === "charge" 
+                                    ? "text-destructive" 
+                                    : "text-nature"
+                                }`}>
+                                  {transaction.transaction_type === "charge" ? "-" : "+"}
+                                  RM {Number(transaction.amount).toFixed(2)}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
-                                  {transaction.booking?.experience?.name || "Booking"} • {format(new Date(transaction.created_at), "MMM d, yyyy h:mm a")}
-                                </p>
-                                {transaction.description && (
-                                  <p className="text-xs text-muted-foreground mt-1">{transaction.description}</p>
-                                )}
                               </div>
                             </div>
-                            <div className="text-right">
-                              <p className={`font-bold ${
-                                transaction.transaction_type === "charge" 
-                                  ? "text-destructive" 
-                                  : "text-nature"
-                              }`}>
-                                {transaction.transaction_type === "charge" ? "-" : "+"}
-                                RM {Number(transaction.amount).toFixed(2)}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -515,11 +528,20 @@ const TransactionHistory = () => {
 
               {/* Buddy Transaction History */}
               <Card className="shadow-card">
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                   <h3 className="text-lg font-semibold flex items-center gap-2">
                     <Receipt className="w-5 h-5" />
                     Earnings & Fees
                   </h3>
+                  {buddyTransactions.length > 5 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAllBuddyTransactions(!showAllBuddyTransactions)}
+                    >
+                      {showAllBuddyTransactions ? 'Show Less' : `Show All (${buddyTransactions.length})`}
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent>
                   {buddyTransactions.length === 0 ? (
@@ -529,9 +551,9 @@ const TransactionHistory = () => {
                       <p className="text-sm mt-2">Complete bookings to start earning!</p>
                     </div>
                   ) : (
-                    <ScrollArea className="h-[400px]">
+                    <ScrollArea className={showAllBuddyTransactions ? "h-[400px]" : "max-h-[350px]"}>
                       <div className="space-y-2">
-                        {buddyTransactions.map((transaction) => (
+                        {(showAllBuddyTransactions ? buddyTransactions : buddyTransactions.slice(0, 5)).map((transaction) => (
                           <div
                             key={transaction.id}
                             className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"

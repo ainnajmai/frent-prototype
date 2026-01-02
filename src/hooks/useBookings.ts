@@ -255,9 +255,15 @@ export const useUpdateBookingStatus = () => {
       bookingId: string;
       status: "pending" | "ongoing" | "completed" | "cancelled";
     }) => {
+      // Build update object - include completed_at when status is 'completed'
+      const updateData: Record<string, unknown> = { status };
+      if (status === "completed") {
+        updateData.completed_at = new Date().toISOString();
+      }
+
       const { data, error } = await supabase
         .from("bookings")
-        .update({ status })
+        .update(updateData)
         .eq("id", bookingId)
         .select()
         .single();

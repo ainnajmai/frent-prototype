@@ -4,6 +4,7 @@ import AdminDataTable from '@/components/admin/AdminDataTable';
 import StatusBadge from '@/components/admin/StatusBadge';
 import { useAdminReports, useUpdateReportStatus, useUpdateUserSuspension, useCreateUserWarning } from '@/hooks/useAdminData';
 import { useAdmin } from '@/contexts/AdminContext';
+import { useSendNotification } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -50,6 +51,7 @@ const AdminReports: React.FC = () => {
   const updateUserSuspension = useUpdateUserSuspension();
   const createUserWarning = useCreateUserWarning();
   const { adminUser, logAdminActivity } = useAdmin();
+  const sendNotification = useSendNotification();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -138,6 +140,15 @@ const AdminReports: React.FC = () => {
         reason: warningReason,
       });
 
+      // Send notification to the warned user
+      await sendNotification.mutateAsync({
+        userId: targetUserId,
+        title: 'Warning Issued',
+        message: `You have received a warning. Reason: ${warningReason}`,
+        type: 'admin_warning',
+        data: { reason: warningReason, severity: 'warning' },
+      });
+
       toast.success('User has been warned');
       resetDialogs();
     } catch (error) {
@@ -181,6 +192,19 @@ const AdminReports: React.FC = () => {
         suspensionDays: parseInt(suspensionDays),
       });
 
+      // Send notification to the suspended user
+      await sendNotification.mutateAsync({
+        userId: targetUserId,
+        title: 'Account Temporarily Suspended',
+        message: `Your account has been suspended for ${suspensionDays} days. Reason: ${warningReason}`,
+        type: 'account_suspended',
+        data: { 
+          reason: warningReason, 
+          severity: 'temporary_suspension',
+          suspensionUntil: suspensionUntil.toISOString(),
+        },
+      });
+
       toast.success(`User has been suspended for ${suspensionDays} days`);
       resetDialogs();
     } catch (error) {
@@ -219,6 +243,15 @@ const AdminReports: React.FC = () => {
         permanent: true,
       });
 
+      // Send notification to the banned user
+      await sendNotification.mutateAsync({
+        userId: targetUserId,
+        title: 'Account Permanently Banned',
+        message: `Your account has been permanently banned. Reason: ${warningReason}`,
+        type: 'account_banned',
+        data: { reason: warningReason, severity: 'permanent_ban' },
+      });
+
       toast.success('User has been permanently banned');
       resetDialogs();
     } catch (error) {
@@ -248,6 +281,15 @@ const AdminReports: React.FC = () => {
       await logAdminActivity('Warn Reporter for Fake Report', 'user', selectedReport.reporter_id, {
         reportId: selectedReport.id,
         reason: warningReason,
+      });
+
+      // Send notification to the reporter
+      await sendNotification.mutateAsync({
+        userId: selectedReport.reporter_id,
+        title: 'Warning for False Report',
+        message: `Your report has been dismissed as false. You have received a warning. Reason: ${warningReason}`,
+        type: 'admin_warning',
+        data: { reason: warningReason, reportId: selectedReport.id },
       });
 
       toast.success('Reporter has been warned for submitting a fake report');
