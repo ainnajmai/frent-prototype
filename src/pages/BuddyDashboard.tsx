@@ -31,6 +31,8 @@ const BuddyDashboard = () => {
   const navigate = useNavigate();
   const { logout, activeMode, isLoggedIn, loading } = useAuth();
   const [weekOffset, setWeekOffset] = useState(0);
+  const [showAllPayments, setShowAllPayments] = useState(false);
+  const [showAllTransactions, setShowAllTransactions] = useState(false);
   const { data: stats, isLoading: statsLoading } = useBuddyStats();
   const { data: recentPayments, isLoading: paymentsLoading } = useRecentPayments();
   const { data: weeklyRevenue, isLoading: revenueLoading } = useWeeklyRevenue(weekOffset);
@@ -259,39 +261,51 @@ const BuddyDashboard = () => {
                   No payments yet. Complete bookings to see your earnings here!
                 </div>
               ) : (
-                recentPayments.map((payment) => (
-                  <div 
-                    key={payment.id} 
-                    className="flex items-center justify-between py-3 border-b border-border last:border-0"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center overflow-hidden">
-                        {payment.touristAvatar ? (
-                          <img src={payment.touristAvatar} alt={payment.touristName} className="w-full h-full object-cover" />
-                        ) : (
-                          <User className="w-5 h-5 text-muted-foreground" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-medium text-foreground">{payment.touristName}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {payment.experience}
-                          {payment.type === "cancellation_fee" && (
-                            <Badge variant="outline" className="ml-2 text-xs text-amber-600 border-amber-500/50">
-                              Cancellation Fee
-                            </Badge>
+                <>
+                  {(showAllPayments ? recentPayments : recentPayments.slice(0, 5)).map((payment) => (
+                    <div 
+                      key={payment.id} 
+                      className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center overflow-hidden">
+                          {payment.touristAvatar ? (
+                            <img src={payment.touristAvatar} alt={payment.touristName} className="w-full h-full object-cover" />
+                          ) : (
+                            <User className="w-5 h-5 text-muted-foreground" />
                           )}
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">{payment.touristName}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {payment.experience}
+                            {payment.type === "cancellation_fee" && (
+                              <Badge variant="outline" className="ml-2 text-xs text-amber-600 border-amber-500/50">
+                                Cancellation Fee
+                              </Badge>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className={`font-semibold ${payment.type === "cancellation_fee" ? "text-amber-600" : "text-nature dark:text-nature"}`}>
+                          +RM {payment.amount}
                         </p>
+                        <p className="text-xs text-muted-foreground">{payment.date}</p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className={`font-semibold ${payment.type === "cancellation_fee" ? "text-amber-600" : "text-nature dark:text-nature"}`}>
-                        +RM {payment.amount}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{payment.date}</p>
-                    </div>
-                  </div>
-                ))
+                  ))}
+                  {recentPayments.length > 5 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAllPayments(!showAllPayments)}
+                      className="w-full text-muted-foreground hover:text-foreground"
+                    >
+                      {showAllPayments ? "Show Less" : `Show All (${recentPayments.length})`}
+                    </Button>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -310,7 +324,7 @@ const BuddyDashboard = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {transactions.map((transaction) => {
+                  {(showAllTransactions ? transactions : transactions.slice(0, 5)).map((transaction) => {
                     const isPositive = transaction.type === "payout" || transaction.type === "cancellation_fee";
                     // For payout, show gross amount (before platform fee deduction)
                     const displayAmount = transaction.type === "payout" 
@@ -364,6 +378,16 @@ const BuddyDashboard = () => {
                       </div>
                     );
                   })}
+                  {transactions.length > 5 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAllTransactions(!showAllTransactions)}
+                      className="w-full text-muted-foreground hover:text-foreground"
+                    >
+                      {showAllTransactions ? "Show Less" : `Show All (${transactions.length})`}
+                    </Button>
+                  )}
                 </div>
               )}
             </CardContent>
