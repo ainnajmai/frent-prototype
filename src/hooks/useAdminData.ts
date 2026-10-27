@@ -401,6 +401,29 @@ export const useUpdateBuddyVerification = () => {
         .eq('id', buddyId);
 
       if (error) throw error;
+
+      // Ensure approved buddies get the 'buddy' role
+      if (isVerified) {
+        const { data: bp } = await supabase
+          .from('buddy_profiles')
+          .select('user_id')
+          .eq('id', buddyId)
+          .maybeSingle();
+        if (bp?.user_id) {
+          const { data: existing } = await supabase
+            .from('user_roles')
+            .select('id')
+            .eq('user_id', bp.user_id)
+            .eq('role', 'buddy')
+            .maybeSingle();
+          if (!existing) {
+            const { error: roleError } = await supabase
+              .from('user_roles')
+              .insert({ user_id: bp.user_id, role: 'buddy' });
+            if (roleError) throw roleError;
+          }
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-buddy-verifications'] });
