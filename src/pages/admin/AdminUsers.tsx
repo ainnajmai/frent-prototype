@@ -252,6 +252,9 @@ const AdminUsers: React.FC = () => {
               {role}
             </Badge>
           ))}
+          {(row.buddyProfile as any)?.is_verified && (
+            <Badge className="text-xs">Verified Buddy</Badge>
+          )}
         </div>
       ),
     },
