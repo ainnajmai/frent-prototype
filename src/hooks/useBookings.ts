@@ -1,3 +1,4 @@
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -256,7 +257,7 @@ export const useUpdateBookingStatus = () => {
       status: "pending" | "ongoing" | "completed" | "cancelled";
     }) => {
       // Build update object - include completed_at when status is 'completed'
-      const updateData: Record<string, any> = { status };
+      const updateData: TablesUpdate<"bookings"> = { status };
       if (status === "completed") {
         updateData.completed_at = new Date().toISOString();
       }
@@ -298,7 +299,7 @@ export const useUpdateBooking = () => {
       selected_addons?: string[];
       total_price?: number;
     }) => {
-      const updateData: Record<string, any> = {};
+      const updateData: TablesUpdate<"bookings"> = {};
       if (booking_date) updateData.booking_date = booking_date;
       if (start_time) updateData.start_time = start_time;
       if (end_time) updateData.end_time = end_time;
