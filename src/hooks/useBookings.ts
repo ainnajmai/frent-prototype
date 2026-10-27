@@ -256,7 +256,7 @@ export const useUpdateBookingStatus = () => {
       status: "pending" | "ongoing" | "completed" | "cancelled";
     }) => {
       // Build update object - include completed_at when status is 'completed'
-      const updateData: Record<string, unknown> = { status };
+      const updateData: Record<string, any> = { status };
       if (status === "completed") {
         updateData.completed_at = new Date().toISOString();
       }
@@ -298,7 +298,7 @@ export const useUpdateBooking = () => {
       selected_addons?: string[];
       total_price?: number;
     }) => {
-      const updateData: Record<string, unknown> = {};
+      const updateData: Record<string, any> = {};
       if (booking_date) updateData.booking_date = booking_date;
       if (start_time) updateData.start_time = start_time;
       if (end_time) updateData.end_time = end_time;
