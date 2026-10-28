@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Shield, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { getAdminLoginError } from '@/lib/admin-auth';
 
 const AdminLogin: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -28,16 +29,18 @@ const AdminLogin: React.FC = () => {
     setError('');
     setIsLoading(true);
 
-    const { error } = await adminLogin(email, password);
+    try {
+      const { error } = await adminLogin(email, password);
+      if (error) throw error;
 
-    if (error) {
-      setError(error.message);
-      toast.error(error.message);
-      setIsLoading(false);
-    } else {
       toast.success('Welcome to Admin Panel');
-      // Navigate after state is set
       navigate('/admin', { replace: true });
+    } catch (error) {
+      const message = getAdminLoginError(error).message;
+      setError(message);
+      toast.error(message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -56,9 +59,9 @@ const AdminLogin: React.FC = () => {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="flex items-center gap-2 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">
-                <AlertCircle className="w-4 h-4" />
-                {error}
+              <div role="alert" className="flex items-start gap-2 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
               </div>
             )}
 
