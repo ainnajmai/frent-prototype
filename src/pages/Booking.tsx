@@ -30,14 +30,6 @@ const Booking = () => {
 
   const { data: service, isLoading } = useServiceById(serviceId);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
-    );
-  }
-
   // Check if user is trying to book their own experience
   const isOwnExperience = useMemo(() => {
     if (!user || !service?.buddyProfile) return false;
@@ -200,7 +192,7 @@ const Booking = () => {
     return false;
   };
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />

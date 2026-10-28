@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TimeSlot, BuddyAddOn } from "./useBuddyServices";
+import { isExperienceBookable } from '@/lib/experience-management';
 
 export interface ServiceWithDetails {
   id: string;
@@ -57,6 +58,7 @@ export function useServiceById(serviceId: string | null) {
         .maybeSingle();
 
       if (expError) throw expError;
+      if (!isExperienceBookable(experience, service.is_available === true)) return null;
 
       // Fetch buddy profile
       const { data: buddyProfile, error: buddyError } = await supabase
