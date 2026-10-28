@@ -452,6 +452,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_approved: boolean | null
+          is_hidden: boolean
           location: string | null
           name: string
           tags: string[] | null
@@ -466,6 +467,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_approved?: boolean | null
+          is_hidden?: boolean
           location?: string | null
           name: string
           tags?: string[] | null
@@ -480,6 +482,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_approved?: boolean | null
+          is_hidden?: boolean
           location?: string | null
           name?: string
           tags?: string[] | null
@@ -887,6 +890,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_experience_list: {
+        Args: never
+        Returns: {
+          approval_status: string
+          base_price: number
+          booking_count: number
+          created_at: string
+          description: string
+          duration: string
+          id: string
+          image_url: string
+          is_hidden: boolean
+          location: string
+          name: string
+        }[]
+      }
+      admin_manage_experience: {
+        Args: { _action: string; _experience_id: string }
+        Returns: undefined
+      }
       get_buddy_profile_id: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {

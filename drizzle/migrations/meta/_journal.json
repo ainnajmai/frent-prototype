@@ -8,6 +8,13 @@
       "when": 1793101945146,
       "tag": "0000_admins_view_all_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793180971083,
+      "tag": "0001_admin_experience_visibility_and_safe_deletion",
+      "breakpoints": true
     }
   ]
 }
