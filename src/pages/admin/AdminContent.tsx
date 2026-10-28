@@ -162,6 +162,7 @@ const AdminContent: React.FC = () => {
   const columns = [
     {
       header: 'Experience',
+      className: 'min-w-[200px]',
       accessor: (row: ContentRow) => (
         <div className="flex items-center gap-3">
           {row.image_url && (
@@ -180,16 +181,19 @@ const AdminContent: React.FC = () => {
     },
     {
       header: 'Description',
+      className: 'hidden 2xl:table-cell',
       accessor: (row: ContentRow) => (
         <p className="max-w-[200px] truncate">{row.description || 'No description'}</p>
       ),
     },
     {
       header: 'Price',
+      className: 'whitespace-nowrap',
       accessor: (row: ContentRow) => `RM ${row.base_price.toLocaleString()}`,
     },
     {
       header: 'Duration',
+      className: 'hidden 2xl:table-cell',
       accessor: (row: ContentRow) => row.duration || 'Not specified',
     },
     {
@@ -206,10 +210,12 @@ const AdminContent: React.FC = () => {
     },
     {
       header: 'Created',
+      className: 'hidden 2xl:table-cell whitespace-nowrap',
       accessor: (row: ContentRow) => format(new Date(row.created_at), 'MMM d, yyyy'),
     },
     {
       header: 'Actions',
+      className: 'sticky right-0 bg-background z-10',
       accessor: (row: ContentRow) => (
         <div className="flex gap-1">
           <Button
