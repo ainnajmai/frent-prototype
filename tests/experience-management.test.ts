@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { canDeleteExperience, isExperienceBookable } from './experience-management';
+import { canDeleteExperience, isExperienceBookable } from '../src/lib/experience-management';
 
 describe('experience management', () => {
   it('only permits permanent deletion when there are no bookings', () => {
