@@ -20,6 +20,7 @@ export const useExperiences = () => {
       const { data, error } = await supabase
         .from("experiences")
         .select("*")
+        .eq('is_hidden', false)
         .order("created_at", { ascending: true });
 
       if (error) {

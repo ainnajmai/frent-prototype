@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { getAdminLoginError, readAdminRoleResult } from './admin-auth';
+import { getAdminLoginError, readAdminRoleResult } from '../src/lib/admin-auth';
 
 describe('admin access checks', () => {
   it('recognizes the existing admin role', () => {

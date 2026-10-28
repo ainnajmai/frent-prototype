@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { isExperienceBookable } from '@/lib/experience-management';
 
 export interface TimeSlot {
   start: string;
@@ -66,7 +67,10 @@ export function useBuddyServices(buddyProfileId?: string) {
       if (addonsError) throw addonsError;
 
       // Combine data
-      return services.map((service) => ({
+      return services.filter(service => {
+        const experience = experiences?.find(e => e.id === service.experience_id) ?? null;
+        return isExperienceBookable(experience, service.is_available === true);
+      }).map((service) => ({
         ...service,
         time_slots: (service.time_slots as unknown as TimeSlot[]) || [],
         experience: experiences?.find((e) => e.id === service.experience_id),
@@ -358,27 +362,13 @@ export function useDeleteBuddyService() {
 
   return useMutation({
     mutationFn: async (data: { serviceId: string; experienceId: string }) => {
-      // Delete addons first
-      const { error: addonsError } = await supabase
-        .from("buddy_addons")
-        .delete()
-        .eq("buddy_service_id", data.serviceId);
-
-      if (addonsError) throw addonsError;
-
-      // Delete buddy service
-      const { error: serviceError } = await supabase
-        .from("buddy_services")
-        .delete()
-        .eq("id", data.serviceId);
-
-      if (serviceError) throw serviceError;
-
-      // Delete experience
+      // Delete atomically: the booking guard runs before cascading to services/add-ons.
       const { error: expError } = await supabase
         .from("experiences")
         .delete()
-        .eq("id", data.experienceId);
+        .eq("id", data.experienceId)
+        .select('id')
+        .single();
 
       if (expError) throw expError;
     },
@@ -410,9 +400,12 @@ export function useAvailableServices() {
       const { data: experiences, error: expError } = await supabase
         .from("experiences")
         .select("*")
-        .in("id", experienceIds);
+        .in("id", experienceIds)
+        .eq('is_hidden', false);
 
       if (expError) throw expError;
+
+      if (!experiences?.length) return [];
 
       // Fetch buddy profiles for these services
       const buddyIds = [...new Set(services.map((s) => s.buddy_id))];
