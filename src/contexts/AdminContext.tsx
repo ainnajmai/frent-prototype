@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { getAdminLoginError, readAdminRoleResult } from '@/lib/admin-auth';
 
 interface AdminContextType {
   isAdmin: boolean;
@@ -26,83 +27,77 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isAdminLoading, setIsAdminLoading] = useState(true);
 
   const checkAdminStatus = useCallback(async (userId: string): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .eq('role', 'admin')
-        .maybeSingle();
+    const { data, error } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('role', 'admin')
+      .maybeSingle();
 
-      if (error) {
-        console.error('Error checking admin status:', error);
-        return false;
-      }
-      return !!data;
-    } catch (err) {
-      console.error('Error in checkAdminStatus:', err);
-      return false;
-    }
+    return readAdminRoleResult({ data, error });
   }, []);
 
   useEffect(() => {
     let isMounted = true;
+    let generation = 0;
+    const pendingChecks = new Set<ReturnType<typeof setTimeout>>();
 
-    const initializeAuth = async () => {
+    const verifySession = async (session: Session, version: number) => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!isMounted) return;
-        
-        if (session?.user) {
-          setAdminSession(session);
-          setAdminUser(session.user);
-          const adminStatus = await checkAdminStatus(session.user.id);
-          if (isMounted) {
-            setIsAdmin(adminStatus);
-          }
+        const adminStatus = await checkAdminStatus(session.user.id);
+        if (isMounted && version === generation) {
+          setIsAdmin(adminStatus);
         }
       } catch (err) {
-        console.error('Error initializing auth:', err);
+        if (isMounted && version === generation) setIsAdmin(false);
+        console.error('Unable to verify admin access:', getAdminLoginError(err).message);
       } finally {
-        if (isMounted) {
+        if (isMounted && version === generation) {
           setIsAdminLoading(false);
         }
       }
     };
 
-    initializeAuth();
-
+    // Never await another auth-backed query inside this listener: it holds the auth lock.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (_event, session) => {
         if (!isMounted) return;
-        
-        // Only update on actual auth changes, not on initial load
-        if (event === 'SIGNED_OUT') {
-          setAdminSession(null);
-          setAdminUser(null);
-          setIsAdmin(false);
+        const version = ++generation;
+        setAdminSession(session);
+        setAdminUser(session?.user ?? null);
+        setIsAdmin(false);
+
+        if (!session?.user) {
           setIsAdminLoading(false);
-        } else if (event === 'SIGNED_IN' && session?.user) {
-          setAdminSession(session);
-          setAdminUser(session.user);
-          const adminStatus = await checkAdminStatus(session.user.id);
-          if (isMounted) {
-            setIsAdmin(adminStatus);
-            setIsAdminLoading(false);
-          }
+          return;
         }
+
+        setIsAdminLoading(true);
+        const timer = setTimeout(() => {
+          pendingChecks.delete(timer);
+          if (isMounted && version === generation) void verifySession(session, version);
+        }, 0);
+        pendingChecks.add(timer);
       }
     );
 
+    // Fail closed if session restoration cannot finish; keep the login page usable.
+    const loadingTimeout = setTimeout(() => {
+      if (isMounted) setIsAdminLoading(false);
+    }, 10000);
+
     return () => {
       isMounted = false;
+      generation++;
+      clearTimeout(loadingTimeout);
+      pendingChecks.forEach(clearTimeout);
       subscription.unsubscribe();
     };
   }, [checkAdminStatus]);
 
   const adminLogin = async (email: string, password: string) => {
     try {
+      setIsAdmin(false);
       setIsAdminLoading(true);
       
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -111,6 +106,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
 
       if (error) throw error;
+
+      if (!data.user || !data.session) {
+        throw new Error('Unable to sign in. Please try again.');
+      }
 
       if (data.user) {
         // Check if user has admin role
@@ -130,8 +129,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       return { error: null };
     } catch (error) {
+      return { error: getAdminLoginError(error) };
+    } finally {
       setIsAdminLoading(false);
-      return { error: error as Error };
     }
   };
 
