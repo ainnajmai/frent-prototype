@@ -1,7 +1,3 @@
-# Remix of Frent: Your Sabah Friend
-
-i want you to create a sabah travel app called frent. these are a few pages based on my vision. the color theme would be green. the background color is light beige. 
-
 1st page 
 - log in page 
 - a green banner across the page with the writing "welcome" on the banner, top of the page, align left 
@@ -32,8 +28,6 @@ i want you to create a sabah travel app called frent. these are a few pages base
 - green banner on top, the writing "rate your experience", align left 
 - a page to give stars and write review about the local guide 
 - include qualities to select from. similar to grab review page 
-
-please include any other pages that you see fit.
 
 This project was built with [Lovable](https://lovable.dev).
 
