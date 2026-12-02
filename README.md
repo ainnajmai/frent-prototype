@@ -1,73 +1,57 @@
-# Welcome to your Lovable project
+# Remix of Frent: Your Sabah Friend
 
-## Project info
+i want you to create a sabah travel app called frent. these are a few pages based on my vision. the color theme would be green. the background color is light beige. 
 
-**URL**: https://lovable.dev/projects/50fa9964-c45f-4407-aacd-ae6598fc294a
+1st page 
+- log in page 
+- a green banner across the page with the writing "welcome" on the banner, top of the page, align left 
+- a logo 
+- the slogan "Your chill local friend meets sleek travel tech" under the logo 
+- email and password
+- the sign in button, highlighted in red, would change color when hover 
 
-## How can I edit this code?
+2nd page - home page (suggestion page) 
+- first page you see after sign in 
+- green banner with the writing "discover sabah" on top, align left 
+- 3 suggestion boxes, listed downwards, that consists of: image, activity name, simple description, and tags 
+- 1st suggestion: camera image, "Hidden Photography Spots", (Sunset point, Tanjung Aru Beach), (Photography, Sunset, Beach) 
+- 2nd suggestion: food image, "Local Food Experience", (Traditional Sabahan Cuisine Tour), (Food, Cultural, Halal) 
+- 3rd suggestion: island image, "Island Hopping Adventure", (Tunku Abdul Rahman Marine Park), (Adventure, Ocean, Popular) 
 
-There are several ways of editing your application.
+3rd page - local guide booking page 
+- the page you see after clicking the 1st suggestion on home page 
+- green banner with the writing "Book Experience" on top, align left 
+- local guide profile banner with profile pic on the left, details on the right, details include: name, star rating over (4.9 over 5), how many reviews (127 reviews), tags (Pro Photographer, Verified) 
+- Photography package: can choose between portrait, and drone 
+- equipment: can choose between dslr, mirrorless, and gopro 
+- preferences: can choose multiple options which include halal, and car 
+- price list based on the preferences 
+- confirm booking button 
 
-**Use Lovable**
+4th page - rate your experience 
+- green banner on top, the writing "rate your experience", align left 
+- a page to give stars and write review about the local guide 
+- include qualities to select from. similar to grab review page 
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/50fa9964-c45f-4407-aacd-ae6598fc294a) and start prompting.
+please include any other pages that you see fit.
 
-Changes made via Lovable will be committed automatically to this repo.
+This project was built with [Lovable](https://lovable.dev).
 
-**Use your preferred IDE**
+## Build with Lovable
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9b5d52ba-28b1-4dfe-8dd6-ebc6cd4b18ca).
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
-Follow these steps:
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+git clone <this-repository-url>
+cd <repository-name>
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/50fa9964-c45f-4407-aacd-ae6598fc294a) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
