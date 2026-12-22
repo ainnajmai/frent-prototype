@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
@@ -11,6 +10,9 @@ import {
   BadgeCheck, MapPin, Phone, Mail, Clock, DollarSign, 
   Star, ArrowLeft, MessageSquare, Flag, AlertTriangle, Heart
 } from "lucide-react";
+
+import { useViewBuddyProfile } from "@/hooks/useViewBuddyProfile";
+
 import { useProfileById } from "@/hooks/useProfile";
 import { useBuddyServices } from "@/hooks/useBuddyServices";
 import { useBuddyReviews } from "@/hooks/useReviews";
@@ -18,13 +20,33 @@ import { useIsFavourite, useToggleFavourite } from "@/hooks/useFavouriteBuddies"
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+
 import ReportUserDialog from "@/components/ReportUserDialog";
 import FlagExperienceDialog from "@/components/FlagExperienceDialog";
-import { useAuth } from "@/contexts/AuthContext";
 
 export default function ViewBuddyProfile() {
   const { buddyId } = useParams<{ buddyId: string }>();
   const navigate = useNavigate();
+
+  const {
+    buddyProfile,
+    profile,
+    services,
+    reviews,
+    averageRating,
+    isLoading,
+    servicesLoading,
+    reviewsLoading,
+    reportDialogOpen,
+    setReportDialogOpen,
+    flagExperienceOpen,
+    setFlagExperienceOpen,
+    experienceToFlag,
+    openFlagExperience,
+  } = useViewBuddyProfile(buddyId);
+
+  if (isLoading) {
+
   const { user, loading: authLoading } = useAuth();
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [flagExperienceOpen, setFlagExperienceOpen] = useState(false);
@@ -62,16 +84,13 @@ export default function ViewBuddyProfile() {
   };
 
   if (authLoading || profileLoading || !buddyId) {
+
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
-
-  const averageRating = reviews && reviews.length > 0
-    ? (reviews.reduce((sum, r) => sum + r.buddy_rating, 0) / reviews.length).toFixed(1)
-    : "0.0";
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -220,10 +239,7 @@ export default function ViewBuddyProfile() {
                                   <Button 
                                     size="sm" 
                                     variant="ghost"
-                                    onClick={() => {
-                                      setExperienceToFlag({ id: service.experience?.id || '', name: service.experience?.name || '' });
-                                      setFlagExperienceOpen(true);
-                                    }}
+                                    onClick={() => openFlagExperience({ id: service.experience?.id || '', name: service.experience?.name || '' })}
                                     className="text-muted-foreground hover:text-destructive"
                                   >
                                     <AlertTriangle className="w-4 h-4" />
