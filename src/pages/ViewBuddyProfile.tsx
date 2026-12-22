@@ -9,11 +9,13 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { 
   BadgeCheck, MapPin, Phone, Mail, Clock, DollarSign, 
-  Star, ArrowLeft, MessageSquare, Flag, AlertTriangle
+  Star, ArrowLeft, MessageSquare, Flag, AlertTriangle, Heart
 } from "lucide-react";
 import { useProfileById } from "@/hooks/useProfile";
 import { useBuddyServices } from "@/hooks/useBuddyServices";
 import { useBuddyReviews } from "@/hooks/useReviews";
+import { useIsFavourite, useToggleFavourite } from "@/hooks/useFavouriteBuddies";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import ReportUserDialog from "@/components/ReportUserDialog";
@@ -23,7 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function ViewBuddyProfile() {
   const { buddyId } = useParams<{ buddyId: string }>();
   const navigate = useNavigate();
-  const { loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [flagExperienceOpen, setFlagExperienceOpen] = useState(false);
   const [experienceToFlag, setExperienceToFlag] = useState<{ id: string; name: string } | null>(null);
@@ -47,6 +49,17 @@ export default function ViewBuddyProfile() {
   const { data: profile, isLoading: profileLoading } = useProfileById(buddyProfile?.user_id);
   const { data: services, isLoading: servicesLoading } = useBuddyServices(buddyId);
   const { data: reviews, isLoading: reviewsLoading } = useBuddyReviews(buddyId);
+    const { data: isFavourite = false, isLoading: favouriteLoading } = useIsFavourite(buddyId);
+  const toggleFavourite = useToggleFavourite(buddyId);
+
+  const handleToggleFavourite = async () => {
+    try {
+      await toggleFavourite.mutateAsync(isFavourite);
+      toast.success(isFavourite ? "Removed from favourites" : "Added to favourites");
+    } catch (error) {
+      toast.error("Failed to update favourites");
+    }
+  };
 
   if (authLoading || profileLoading || !buddyId) {
     return (
@@ -111,6 +124,15 @@ export default function ViewBuddyProfile() {
                         Verified
                       </Badge>
                     )}
+                                        <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={handleToggleFavourite}
+                      disabled={!user || favouriteLoading || toggleFavourite.isPending}
+                      aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}
+                    >
+                      <Heart className={`w-5 h-5 ${isFavourite ? "fill-red-500 text-red-500" : ""}`} />
+                    </Button>
                   </div>
                   
                   <div className="flex items-center justify-center md:justify-start gap-4 text-sm text-muted-foreground">

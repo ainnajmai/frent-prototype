@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -500,6 +500,36 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      favourite_buddies: {
+        Row: {
+          buddy_id: string
+          created_at: string
+          id: string
+          tourist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buddy_id: string
+          created_at?: string
+          id?: string
+          tourist_id: string
+        }
+        Update: {
+          buddy_id?: string
+          created_at?: string
+          id?: string
+          tourist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favourite_buddies_buddy_id_fkey"
+            columns: ["buddy_id"]
+            isOneToOne: false
+            referencedRelation: "buddy_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       messages: {
         Row: {
