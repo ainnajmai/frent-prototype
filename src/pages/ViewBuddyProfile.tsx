@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { TouristNavbar } from "@/components/TouristNavbar";
@@ -11,54 +10,37 @@ import {
   BadgeCheck, MapPin, Phone, Mail, Clock, DollarSign, 
   Star, ArrowLeft, MessageSquare, Flag, AlertTriangle
 } from "lucide-react";
-import { useProfileById } from "@/hooks/useProfile";
-import { useBuddyServices } from "@/hooks/useBuddyServices";
-import { useBuddyReviews } from "@/hooks/useReviews";
-import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useViewBuddyProfile } from "@/hooks/useViewBuddyProfile";
 import ReportUserDialog from "@/components/ReportUserDialog";
 import FlagExperienceDialog from "@/components/FlagExperienceDialog";
-import { useAuth } from "@/contexts/AuthContext";
 
 export default function ViewBuddyProfile() {
   const { buddyId } = useParams<{ buddyId: string }>();
   const navigate = useNavigate();
-  const { loading: authLoading } = useAuth();
-  const [reportDialogOpen, setReportDialogOpen] = useState(false);
-  const [flagExperienceOpen, setFlagExperienceOpen] = useState(false);
-  const [experienceToFlag, setExperienceToFlag] = useState<{ id: string; name: string } | null>(null);
+  const {
+    buddyProfile,
+    profile,
+    services,
+    reviews,
+    averageRating,
+    isLoading,
+    servicesLoading,
+    reviewsLoading,
+    reportDialogOpen,
+    setReportDialogOpen,
+    flagExperienceOpen,
+    setFlagExperienceOpen,
+    experienceToFlag,
+    openFlagExperience,
+  } = useViewBuddyProfile(buddyId);
 
-  // Get buddy profile to find user_id
-  const { data: buddyProfile } = useQuery({
-    queryKey: ["buddy-profile", buddyId],
-    queryFn: async () => {
-      if (!buddyId) return null;
-      const { data, error } = await supabase
-        .from("buddy_profiles")
-        .select("*")
-        .eq("id", buddyId)
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!buddyId,
-  });
-
-  const { data: profile, isLoading: profileLoading } = useProfileById(buddyProfile?.user_id);
-  const { data: services, isLoading: servicesLoading } = useBuddyServices(buddyId);
-  const { data: reviews, isLoading: reviewsLoading } = useBuddyReviews(buddyId);
-
-  if (authLoading || profileLoading || !buddyId) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
-
-  const averageRating = reviews && reviews.length > 0
-    ? (reviews.reduce((sum, r) => sum + r.buddy_rating, 0) / reviews.length).toFixed(1)
-    : "0.0";
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -198,10 +180,7 @@ export default function ViewBuddyProfile() {
                                   <Button 
                                     size="sm" 
                                     variant="ghost"
-                                    onClick={() => {
-                                      setExperienceToFlag({ id: service.experience?.id || '', name: service.experience?.name || '' });
-                                      setFlagExperienceOpen(true);
-                                    }}
+                                    onClick={() => openFlagExperience({ id: service.experience?.id || '', name: service.experience?.name || '' })}
                                     className="text-muted-foreground hover:text-destructive"
                                   >
                                     <AlertTriangle className="w-4 h-4" />
