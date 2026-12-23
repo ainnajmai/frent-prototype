@@ -12,14 +12,9 @@ import {
 } from "lucide-react";
 
 import { useViewBuddyProfile } from "@/hooks/useViewBuddyProfile";
-
-import { useProfileById } from "@/hooks/useProfile";
-import { useBuddyServices } from "@/hooks/useBuddyServices";
-import { useBuddyReviews } from "@/hooks/useReviews";
+import { useAuth } from "@/contexts/AuthContext";
 import { useIsFavourite, useToggleFavourite } from "@/hooks/useFavouriteBuddies";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
 
 import ReportUserDialog from "@/components/ReportUserDialog";
 import FlagExperienceDialog from "@/components/FlagExperienceDialog";
@@ -45,33 +40,8 @@ export default function ViewBuddyProfile() {
     openFlagExperience,
   } = useViewBuddyProfile(buddyId);
 
-  if (isLoading) {
-
-  const { user, loading: authLoading } = useAuth();
-  const [reportDialogOpen, setReportDialogOpen] = useState(false);
-  const [flagExperienceOpen, setFlagExperienceOpen] = useState(false);
-  const [experienceToFlag, setExperienceToFlag] = useState<{ id: string; name: string } | null>(null);
-
-  // Get buddy profile to find user_id
-  const { data: buddyProfile } = useQuery({
-    queryKey: ["buddy-profile", buddyId],
-    queryFn: async () => {
-      if (!buddyId) return null;
-      const { data, error } = await supabase
-        .from("buddy_profiles")
-        .select("*")
-        .eq("id", buddyId)
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!buddyId,
-  });
-
-  const { data: profile, isLoading: profileLoading } = useProfileById(buddyProfile?.user_id);
-  const { data: services, isLoading: servicesLoading } = useBuddyServices(buddyId);
-  const { data: reviews, isLoading: reviewsLoading } = useBuddyReviews(buddyId);
-    const { data: isFavourite = false, isLoading: favouriteLoading } = useIsFavourite(buddyId);
+  const { user } = useAuth();
+  const { data: isFavourite = false, isLoading: favouriteLoading } = useIsFavourite(buddyId);
   const toggleFavourite = useToggleFavourite(buddyId);
 
   const handleToggleFavourite = async () => {
@@ -83,8 +53,7 @@ export default function ViewBuddyProfile() {
     }
   };
 
-  if (authLoading || profileLoading || !buddyId) {
-
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <p className="text-muted-foreground">Loading...</p>
